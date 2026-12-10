@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'kreator-cv:v1';
+  const VERSION = 3;
 
   const ACCENTS = [
     ['#1f3a5f', 'granatowy'],
@@ -14,23 +15,79 @@
     ['#3d4451', 'grafitowy'],
   ];
 
+  // Typefaces the CV can use; spec is the family parameter of the Google Fonts css2 API.
+  const FONTS = [
+    ['Inter', 'sans', 'Inter:ital,wght@0,300..800;1,300..800'],
+    ['Manrope', 'sans', 'Manrope:wght@300..800'],
+    ['DM Sans', 'sans', 'DM+Sans:ital,wght@0,300..800;1,300..800'],
+    ['IBM Plex Sans', 'sans', 'IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700'],
+    ['Source Sans 3', 'sans', 'Source+Sans+3:ital,wght@0,300..800;1,300..800'],
+    ['Work Sans', 'sans', 'Work+Sans:ital,wght@0,300..800;1,300..800'],
+    ['Lato', 'sans', 'Lato:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700'],
+    ['Montserrat', 'sans', 'Montserrat:ital,wght@0,300..800;1,300..800'],
+    ['Poppins', 'sans', 'Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600;1,700;1,800'],
+    ['Barlow', 'sans', 'Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600;1,700;1,800'],
+    ['Source Serif 4', 'serif', 'Source+Serif+4:ital,wght@0,300..800;1,300..800'],
+    ['Lora', 'serif', 'Lora:ital,wght@0,400..700;1,400..700'],
+    ['Merriweather', 'serif', 'Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700'],
+    ['EB Garamond', 'serif', 'EB+Garamond:ital,wght@0,400..800;1,400..800'],
+    ['Cormorant Garamond', 'serif', 'Cormorant+Garamond:ital,wght@0,300..700;1,300..700'],
+    ['Playfair Display', 'serif', 'Playfair+Display:ital,wght@0,400..800;1,400..800'],
+    ['Fraunces', 'serif', 'Fraunces:ital,wght@0,300..800;1,300..800'],
+    ['DM Serif Display', 'serif', 'DM+Serif+Display:ital@0;1'],
+  ].map(([name, kind, spec]) => ({
+    name,
+    kind,
+    spec,
+    stack: `'${name}', ${kind === 'serif' ? 'Georgia, serif' : 'Arial, sans-serif'}`,
+  }));
+  const fontByName = (name) => FONTS.find((f) => f.name === name);
+
   // layout: single = one column; sidebar = full-height side column; split = header on top, then two columns
-  // accent: the template's own colour, used until the user picks one
+  // accent: the template's own colour; fonts: [headings, text]
+  // side / photo / align: the template's default placement; a missing key means the option does not apply
   const TEMPLATES = [
-    { id: 'classic', name: 'Klasyczny', desc: 'Szeryfowe nagłówki, podwójna linia, ponadczasowy', layout: 'single', accent: '#1f3a5f' },
-    { id: 'modern', name: 'Nowoczesny', desc: 'Jasna kolumna boczna, wyraziste imię i nazwisko', layout: 'sidebar', accent: '#2b59c3' },
-    { id: 'minimal', name: 'Minimalistyczny', desc: 'Dużo powietrza, cienkie linie, etykiety po lewej', layout: 'single', accent: '#3d4451' },
-    { id: 'professional', name: 'Profesjonalny', desc: 'Dwie kolumny, panel z umiejętnościami', layout: 'split', accent: '#0f6e6e' },
-    { id: 'executive', name: 'Biznesowy', desc: 'Ciemna kolumna boczna, klasyczna antykwa', layout: 'sidebar', accent: '#1f3a5f' },
-    { id: 'creative', name: 'Kreatywny', desc: 'Kolorowy, skośny baner i umiejętności jako etykiety', layout: 'single', accent: '#c0583a' },
-    { id: 'elegant', name: 'Elegancki', desc: 'Wyśrodkowany, szlachetna szeryfowa typografia', layout: 'single', accent: '#8b6f4e' },
-    { id: 'editorial', name: 'Redakcyjny', desc: 'Jak strona magazynu: duże nazwisko, numerowane sekcje', layout: 'single', accent: '#b3362b' },
-    { id: 'timeline', name: 'Oś czasu', desc: 'Daty po lewej, doświadczenie na osi czasu', layout: 'single', accent: '#0f6e6e' },
-    { id: 'compact', name: 'Kompaktowy', desc: 'Gęsty układ, dużo treści na jednej stronie', layout: 'split', accent: '#2f6b4f' },
-    { id: 'geo', name: 'Geometryczny', desc: 'Zdjęcie na tle koła, kolorowe narożniki', layout: 'split', summaryInSide: true, accent: '#3b5bdb' },
-    { id: 'ats', name: 'Prosty (ATS)', desc: 'Sam tekst, bez zdjęcia i grafik', layout: 'single', accent: '#111111' },
+    { id: 'classic', name: 'Klasyczny', desc: 'Szeryfowe nagłówki, podwójna linia, ponadczasowy', layout: 'single', accent: '#1f3a5f', fonts: ['Source Serif 4', 'Source Sans 3'], photo: 'right', align: 'left' },
+    { id: 'modern', name: 'Nowoczesny', desc: 'Jasna kolumna boczna, wyraziste imię i nazwisko', layout: 'sidebar', accent: '#2b59c3', fonts: ['Manrope', 'Manrope'], side: 'left' },
+    { id: 'minimal', name: 'Minimalistyczny', desc: 'Dużo powietrza, cienkie linie, etykiety po lewej', layout: 'single', accent: '#3d4451', fonts: ['Inter', 'Inter'], photo: 'right', align: 'left' },
+    { id: 'professional', name: 'Profesjonalny', desc: 'Dwie kolumny, panel z umiejętnościami', layout: 'split', accent: '#0f6e6e', fonts: ['IBM Plex Sans', 'IBM Plex Sans'], side: 'right', photo: 'left', align: 'left' },
+    { id: 'executive', name: 'Biznesowy', desc: 'Ciemna kolumna boczna, klasyczna antykwa', layout: 'sidebar', accent: '#1f3a5f', fonts: ['Playfair Display', 'Source Sans 3'], side: 'left' },
+    { id: 'creative', name: 'Kreatywny', desc: 'Kolorowy, skośny baner i umiejętności jako etykiety', layout: 'single', accent: '#c0583a', fonts: ['Poppins', 'Poppins'], photo: 'left', align: 'left' },
+    { id: 'elegant', name: 'Elegancki', desc: 'Wyśrodkowany, szlachetna szeryfowa typografia', layout: 'single', accent: '#8b6f4e', fonts: ['Cormorant Garamond', 'Montserrat'], photo: 'left', align: 'center' },
+    { id: 'editorial', name: 'Redakcyjny', desc: 'Jak strona magazynu: duże nazwisko, numerowane sekcje', layout: 'single', accent: '#b3362b', fonts: ['DM Serif Display', 'DM Sans'], photo: 'right', align: 'left' },
+    { id: 'timeline', name: 'Oś czasu', desc: 'Daty po lewej, doświadczenie na osi czasu', layout: 'single', accent: '#0f6e6e', fonts: ['DM Sans', 'DM Sans'], photo: 'left', align: 'left' },
+    { id: 'compact', name: 'Kompaktowy', desc: 'Gęsty układ, dużo treści na jednej stronie', layout: 'split', accent: '#2f6b4f', fonts: ['Barlow', 'Barlow'], side: 'left', photo: 'left' },
+    { id: 'geo', name: 'Geometryczny', desc: 'Zdjęcie na tle koła, kolorowe narożniki', layout: 'split', accent: '#3b5bdb', fonts: ['DM Sans', 'DM Sans'], side: 'left', summaryInSide: true, summaryTitle: 'Profil osobisty' },
+    { id: 'ats', name: 'Prosty (ATS)', desc: 'Sam tekst, bez zdjęcia i grafik', layout: 'single', accent: '#111111', fonts: ['Source Sans 3', 'Source Sans 3'], align: 'left', noPhoto: true },
   ];
   const tplById = (id) => TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
+
+  // Text the user can restyle in the "Wygląd" tab: weight, italics and (where it makes sense) capitals.
+  const TEXT_TARGETS = [
+    { key: 'name', label: 'Imię i nazwisko', sel: 'h1 .fn, h1 .ln', upper: true },
+    { key: 'role', label: 'Tytuł zawodowy', sel: '.role', upper: true },
+    { key: 'heading', label: 'Nagłówki sekcji', sel: '.cv-section h2', upper: true },
+    { key: 'title', label: 'Stanowiska i szkoły', sel: '.entry h3', upper: false },
+  ];
+  const WEIGHTS = [
+    [300, 'Lekka'],
+    [400, 'Normalna'],
+    [700, 'Gruba'],
+  ];
+
+  const SECTION_TITLES = {
+    summary: 'Podsumowanie',
+    experience: 'Doświadczenie zawodowe',
+    education: 'Wykształcenie',
+    courses: 'Kursy i certyfikaty',
+    skills: 'Umiejętności',
+    languages: 'Języki obce',
+    traits: 'Cechy charakteru',
+    interests: 'Zainteresowania',
+  };
+  const MAIN_KEYS = ['summary', 'experience', 'education', 'courses'];
+  const SIDE_KEYS = ['skills', 'languages', 'traits', 'interests'];
+  const sectionTitle = (tpl, key) => (key === 'summary' && tpl.summaryTitle) || SECTION_TITLES[key];
 
   const LANGUAGE_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'podstawowy', 'komunikatywny', 'biegły', 'ojczysty'];
 
@@ -119,13 +176,27 @@
     { k: 'website', label: 'Strona / portfolio' },
   ];
 
+  const CONTENT_KEYS = ['personal', 'photo', 'summary', 'experience', 'education', 'skills', 'languages', 'courses', 'traits', 'interests'];
+
   const uid = () => Math.random().toString(36).slice(2, 10);
 
+  // Design choices on top of the template. Empty / missing values mean "as the template has it".
+  const defaultStyle = () => ({
+    headFont: '',
+    bodyFont: '',
+    text: Object.fromEntries(TEXT_TARGETS.map((t) => [t.key, {}])),
+    side: '',
+    align: '',
+    photoSide: '',
+    photoShape: '',
+    order: null,
+  });
+
   const emptyState = () => ({
+    v: VERSION,
     template: 'classic',
-    v: 2,
-    font: 'auto',
     accent: '',
+    style: defaultStyle(),
     personal: Object.fromEntries(PERSONAL_FIELDS.map((f) => [f.k, ''])),
     photo: '',
     showPhoto: true,
@@ -142,7 +213,6 @@
 
   const sampleState = () => ({
     ...emptyState(),
-    template: 'modern',
     personal: {
       firstName: 'Anna',
       lastName: 'Kowalska',
@@ -204,37 +274,61 @@
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return emptyState();
-      const base = emptyState();
-      const saved = JSON.parse(raw);
-      if (saved.template && !TEMPLATES.some((t) => t.id === saved.template)) delete saved.template;
-      if (!saved.v) {
-        // v1 defaults become "follow the template"
-        if (saved.font === 'sans') saved.font = 'auto';
-        if (saved.accent === '#2563eb') saved.accent = '';
-        saved.v = 2;
-      }
-      return {
-        ...base,
-        ...saved,
-        personal: { ...base.personal, ...(saved.personal || {}) },
-        gdpr: { ...base.gdpr, ...(saved.gdpr || {}) },
-      };
+      return raw ? migrate(JSON.parse(raw)) : emptyState();
     } catch {
       return emptyState();
     }
   }
 
+  function migrate(saved) {
+    const base = emptyState();
+    if (saved.template && !TEMPLATES.some((t) => t.id === saved.template)) delete saved.template;
+    if (!saved.v) {
+      // v1 defaults become "follow the template"
+      if (saved.font === 'sans') saved.font = 'auto';
+      if (saved.accent === '#2563eb') saved.accent = '';
+    }
+    if (!saved.v || saved.v < 3) {
+      // v2 had one font switch for the whole CV
+      const font = { sans: 'Inter', serif: 'Lora' }[saved.font] || '';
+      saved.style = { headFont: font, bodyFont: font };
+      delete saved.font;
+    }
+    return {
+      ...base,
+      ...saved,
+      v: VERSION,
+      personal: { ...base.personal, ...(saved.personal || {}) },
+      gdpr: { ...base.gdpr, ...(saved.gdpr || {}) },
+      style: normalizeStyle(saved.style),
+    };
+  }
+
+  function normalizeStyle(s) {
+    const src = s && typeof s === 'object' ? s : {};
+    const out = { ...defaultStyle(), ...src, text: {} };
+    TEXT_TARGETS.forEach((t) => {
+      out.text[t.key] = { ...((src.text && src.text[t.key]) || {}) };
+    });
+    if (!fontByName(out.headFont)) out.headFont = '';
+    if (!fontByName(out.bodyFont)) out.bodyFont = '';
+    return out;
+  }
+
   let saveTimer = null;
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {
-        toast('Nie udało się zapisać danych w przeglądarce (zbyt duże zdjęcie?).');
-      }
-    }, 250);
+    saveTimer = setTimeout(saveNow, 250);
+  }
+
+  function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      toast('Nie udało się zapisać danych w przeglądarce (zbyt duże zdjęcie?).');
+    }
   }
 
   // ---------- helpers ----------
@@ -270,15 +364,20 @@
       .filter(Boolean);
   }
 
-  function getPath(path) {
-    return path.split('.').reduce((o, k) => (o == null ? o : o[k]), state);
-  }
-
   function setPath(path, value) {
     const keys = path.split('.');
     const last = keys.pop();
     const target = keys.reduce((o, k) => o[k], state);
     target[last] = value;
+  }
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+
+  function plural(n, one, few, many) {
+    if (n === 1) return one;
+    const d = n % 10;
+    const dd = n % 100;
+    return d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? few : many;
   }
 
   let toastTimer = null;
@@ -288,6 +387,21 @@
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  // ---------- fonts ----------
+
+  // Stylesheets are requested once per family; the font files themselves only download when used.
+  const requestedFonts = new Set();
+  function ensureFonts(names) {
+    const todo = [...new Set(names)].filter((n) => n && fontByName(n) && !requestedFonts.has(n));
+    if (!todo.length) return;
+    todo.forEach((n) => requestedFonts.add(n));
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?' + todo.map((n) => `family=${fontByName(n).spec}`).join('&') + '&display=swap';
+    document.head.appendChild(link);
   }
 
   // ---------- editor (form) ----------
@@ -318,11 +432,8 @@
     return `<div class="${cls}"><label for="${id}">${esc(f.label)}</label>${input}</div>`;
   }
 
-  function panel(title, body, { open = true, key = '' } = {}) {
-    return `<details class="panel" ${open ? 'open' : ''} data-panel="${key}">
-      <summary>${esc(title)}</summary>
-      <div class="panel-body">${body}</div>
-    </details>`;
+  function sectionHead(n, title, extra = '') {
+    return `<span class="num">${pad2(n)}</span><span class="ttl">${esc(title)}</span>${extra}`;
   }
 
   function renderEditor() {
@@ -330,17 +441,23 @@
       [...document.querySelectorAll('#editor details.panel')].filter((d) => d.open).map((d) => d.dataset.panel)
     );
     const isOpen = (k, dflt) => (openPanels.size ? openPanels.has(k) : dflt);
+    let n = 0;
+    const panel = (key, title, body, { open = true, count = 0 } = {}) => `
+      <details class="panel" ${isOpen(key, open) ? 'open' : ''} data-panel="${key}">
+        <summary>${sectionHead(++n, title, count ? `<span class="count">${count}</span>` : '')}<span class="pm" aria-hidden="true"></span></summary>
+        <div class="panel-body">${body}</div>
+      </details>`;
 
     const p = state.personal;
     const photo = `
       <div class="photo-row full">
-        <div class="photo-thumb">${state.photo ? `<img src="${state.photo}" alt="">` : '<span>Brak zdjęcia</span>'}</div>
+        <div class="photo-thumb">${state.photo ? `<img src="${state.photo}" alt="">` : '<span>brak<br>zdjęcia</span>'}</div>
         <div class="photo-actions">
           <label class="btn small">
             ${state.photo ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
             <input type="file" accept="image/*" id="photo-input" hidden>
           </label>
-          ${state.photo ? '<button type="button" class="btn small ghost" data-action="remove-photo">Usuń</button>' : ''}
+          ${state.photo ? '<button type="button" class="link-btn" data-action="remove-photo">Usuń</button>' : ''}
           <label class="check inline"><input type="checkbox" data-path="showPhoto" ${state.showPhoto ? 'checked' : ''}> <span>Pokaż w CV</span></label>
         </div>
       </div>`;
@@ -363,21 +480,18 @@
             <div class="item-head">
               <strong>${esc(sec.itemTitle(it))}</strong>
               <div class="item-actions">
-                <button type="button" class="icon" data-action="up" title="Przesuń w górę" ${i === 0 ? 'disabled' : ''}>↑</button>
-                <button type="button" class="icon" data-action="down" title="Przesuń w dół" ${i === items.length - 1 ? 'disabled' : ''}>↓</button>
-                <button type="button" class="icon danger" data-action="remove" title="Usuń">✕</button>
+                <button type="button" class="icon" data-action="up" title="Przesuń w górę" aria-label="Przesuń w górę" ${i === 0 ? 'disabled' : ''}>↑</button>
+                <button type="button" class="icon" data-action="down" title="Przesuń w dół" aria-label="Przesuń w dół" ${i === items.length - 1 ? 'disabled' : ''}>↓</button>
+                <button type="button" class="icon danger" data-action="remove" title="Usuń" aria-label="Usuń">✕</button>
               </div>
             </div>
             <div class="grid">${sec.fields.map((f) => fieldHtml(f, `${sec.key}.${i}.${f.k}`, it[f.k])).join('')}</div>
           </div>`
           )
           .join('') +
-        `<button type="button" class="btn add" data-action="add" data-section="${sec.key}">+ ${esc(sec.add)}</button>`;
-      return panel(`${sec.title}${items.length ? ` (${items.length})` : ''}`, body, {
-        key: sec.key,
-        open: isOpen(sec.key, true),
-      });
-    }).join('');
+        `<button type="button" class="add-link" data-action="add" data-section="${sec.key}">+ ${esc(sec.add)}</button>`;
+      return [sec.key, sec.title, body, { count: items.length }];
+    });
 
     const traits = `<div class="grid">${fieldHtml(
       { label: 'Cechy charakteru (oddziel przecinkami)', type: 'textarea', rows: 2 },
@@ -394,16 +508,20 @@
     const gdpr = `<div class="grid">
       <label class="field check full"><input type="checkbox" data-path="gdpr.enabled" ${state.gdpr.enabled ? 'checked' : ''}> <span>Dołącz klauzulę na dole CV</span></label>
       ${fieldHtml({ label: 'Treść klauzuli', type: 'textarea', rows: 5 }, 'gdpr.text', state.gdpr.text)}
-      <div class="full"><button type="button" class="btn small ghost" data-action="reset-gdpr">Przywróć domyślną treść</button></div>
+      <div class="full"><button type="button" class="link-btn" data-action="reset-gdpr">Przywróć domyślną treść</button></div>
     </div>`;
 
-    $('#editor').innerHTML =
-      panel('Dane osobowe', personal, { key: 'personal', open: isOpen('personal', true) }) +
-      panel('Podsumowanie zawodowe', summary, { key: 'summary', open: isOpen('summary', true) }) +
-      lists +
-      panel('Cechy charakteru', traits, { key: 'traits', open: isOpen('traits', true) }) +
-      panel('Zainteresowania', interests, { key: 'interests', open: isOpen('interests', true) }) +
-      panel('Klauzula RODO', gdpr, { key: 'gdpr', open: isOpen('gdpr', false) });
+    // panels are numbered in the order they are rendered here
+    $('#editor').innerHTML = [
+      ['personal', 'Dane osobowe', personal],
+      ['summary', 'Podsumowanie zawodowe', summary],
+      ...lists,
+      ['traits', 'Cechy charakteru', traits],
+      ['interests', 'Zainteresowania', interests],
+      ['gdpr', 'Klauzula RODO', gdpr, { open: false }],
+    ]
+      .map((args) => panel(...args))
+      .join('');
 
     $('#photo-input').addEventListener('change', onPhoto);
   }
@@ -543,10 +661,7 @@
     return `<ul class="desc">${ls.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
   }
 
-  function entries(list, map) {
-    const html = list.map(map).filter(Boolean).join('');
-    return html || '';
-  }
+  const entries = (list, map) => list.map(map).filter(Boolean).join('');
 
   function experienceHtml() {
     return entries(state.experience, (it) => {
@@ -626,8 +741,37 @@
     return ls.length ? ls.map((l) => `<p>${esc(l)}</p>`).join('') : '';
   }
 
-  function cvMarkup(tplId) {
-    const tpl = tplById(tplId);
+  const SECTION_HTML = {
+    summary: summaryHtml,
+    experience: experienceHtml,
+    education: educationHtml,
+    courses: coursesHtml,
+    skills: skillsHtml,
+    languages: languagesHtml,
+    traits: traitsHtml,
+    interests: interestsHtml,
+  };
+
+  function defaultOrder(tpl) {
+    return tpl.summaryInSide
+      ? { main: MAIN_KEYS.slice(1), side: ['summary', ...SIDE_KEYS] }
+      : { main: [...MAIN_KEYS], side: [...SIDE_KEYS] };
+  }
+
+  // The user's section order, repaired if sections were added or renamed since it was saved.
+  function sectionOrder(tpl, style = state.style) {
+    const dflt = defaultOrder(tpl);
+    const saved = style.order;
+    if (!saved) return dflt;
+    const seen = new Set();
+    const clean = (list) =>
+      (Array.isArray(list) ? list : []).filter((k) => SECTION_TITLES[k] && !seen.has(k) && seen.add(k));
+    const o = { main: clean(saved.main), side: clean(saved.side) };
+    ['main', 'side'].forEach((g) => dflt[g].forEach((k) => seen.has(k) || o[g].push(k)));
+    return o;
+  }
+
+  function cvMarkup(tpl, style) {
     const p = state.personal;
     const fn = p.firstName.trim() ? `<span class="fn">${esc(p.firstName.trim())}</span>` : '';
     const ln = p.lastName.trim() ? `<span class="ln">${esc(p.lastName.trim())}</span>` : '';
@@ -638,24 +782,16 @@
     const contactsUl = contactList ? `<ul class="contacts">${contactList}</ul>` : '';
     const gdpr = state.gdpr.enabled && state.gdpr.text.trim() ? `<footer class="gdpr">${esc(state.gdpr.text)}</footer>` : '';
 
-    const summary = sectionBlock(tpl.summaryInSide ? 'Profil osobisty' : 'Podsumowanie', summaryHtml(), 'summary');
-    const main =
-      (tpl.summaryInSide ? '' : summary) +
-      sectionBlock('Doświadczenie zawodowe', experienceHtml(), 'experience') +
-      sectionBlock('Wykształcenie', educationHtml(), 'education') +
-      sectionBlock('Kursy i certyfikaty', coursesHtml(), 'courses');
-    const side =
-      (tpl.summaryInSide ? summary : '') +
-      sectionBlock('Umiejętności', skillsHtml(), 'skills') +
-      sectionBlock('Języki obce', languagesHtml(), 'languages') +
-      sectionBlock('Cechy charakteru', traitsHtml(), 'traits') +
-      sectionBlock('Zainteresowania', interestsHtml(), 'interests');
+    const order = sectionOrder(tpl, style);
+    const blocks = (keys) => keys.map((k) => sectionBlock(sectionTitle(tpl, k), SECTION_HTML[k](), k)).join('');
+    const main = blocks(order.main);
+    const side = blocks(order.side);
 
     if (tpl.layout === 'sidebar') {
       return `
         <aside class="cv-side">
           ${photo}
-          ${contactList ? `<section class="cv-section"><h2>Kontakt</h2>${contactsUl}</section>` : ''}
+          ${contactList ? `<section class="cv-section contact"><h2>Kontakt</h2>${contactsUl}</section>` : ''}
           ${side}
         </aside>
         <div class="cv-main">
@@ -683,15 +819,343 @@
       ${gdpr}`;
   }
 
-  function applyCv(el, tplId) {
-    el.className = `cv tpl-${tplId} layout-${tplById(tplId).layout} font-${state.font}`;
-    el.style.setProperty('--accent', state.accent || tplById(tplId).accent);
-    el.innerHTML = cvMarkup(tplId);
+  const TEXT_ATTRS = TEXT_TARGETS.flatMap((t) => ['w', 'i', 'u'].map((x) => `data-${t.key}-${x}`));
+
+  // Render the CV into `el`. With plain: true the user's design choices are left out (used to read template defaults).
+  function applyCv(el, tplId, { plain = false } = {}) {
+    const tpl = tplById(tplId);
+    const st = plain ? defaultStyle() : state.style;
+
+    const cls = ['cv', `tpl-${tpl.id}`, `layout-${tpl.layout}`];
+    if (tpl.side) cls.push(`side-${st.side || tpl.side}`);
+    const align = tpl.align ? st.align || tpl.align : '';
+    if (align && align !== tpl.align) cls.push(`align-${align}`);
+    if (tpl.photo && align !== 'center' && st.photoSide && st.photoSide !== tpl.photo) cls.push(`photo-${st.photoSide}`);
+    el.className = cls.join(' ');
+
+    const css = el.style;
+    css.setProperty('--accent', state.accent || tpl.accent);
+    const head = fontByName(st.headFont);
+    const body = fontByName(st.bodyFont);
+    if (head) css.setProperty('--f-head', head.stack);
+    else css.removeProperty('--f-head');
+    if (body) css.setProperty('--f-body', body.stack);
+    else css.removeProperty('--f-body');
+
+    TEXT_ATTRS.forEach((a) => el.removeAttribute(a));
+    TEXT_TARGETS.forEach((t) => {
+      const o = st.text[t.key] || {};
+      if (o.weight) {
+        el.setAttribute(`data-${t.key}-w`, '');
+        css.setProperty(`--o-${t.key}-w`, o.weight);
+      } else {
+        css.removeProperty(`--o-${t.key}-w`);
+      }
+      if (typeof o.italic === 'boolean') el.setAttribute(`data-${t.key}-i`, o.italic ? '1' : '0');
+      if (t.upper && typeof o.upper === 'boolean') el.setAttribute(`data-${t.key}-u`, o.upper ? '1' : '0');
+    });
+    if (st.photoShape && !tpl.noPhoto) el.setAttribute('data-photo-shape', st.photoShape);
+    else el.removeAttribute('data-photo-shape');
+
+    if (!plain) ensureFonts([...tpl.fonts, st.headFont, st.bodyFont]);
+    el.innerHTML = cvMarkup(tpl, st);
   }
 
   function renderPreview() {
     applyCv($('#cv'), state.template);
     fitPreview();
+  }
+
+  // ---------- template defaults (read from an off-screen render) ----------
+
+  const weightBucket = (w) => (w <= 350 ? 300 : w < 600 ? 400 : 700);
+  const shapeOf = (r) => (r.endsWith('%') && parseFloat(r) >= 50 ? 'circle' : parseFloat(r) === 0 ? 'square' : 'rounded');
+
+  const defaultsCache = {};
+  function templateDefaults(tplId) {
+    if (defaultsCache[tplId]) return defaultsCache[tplId];
+    const host = $('#probe');
+    host.innerHTML = '<article class="cv"></article>';
+    const el = host.firstElementChild;
+    const real = state;
+    state = galleryState();
+    try {
+      applyCv(el, tplId, { plain: true });
+    } finally {
+      state = real;
+    }
+    // one value if every matching element agrees, otherwise 'mixed'
+    const agree = (nodes, read) => {
+      const vals = [...new Set(nodes.map((n) => read(getComputedStyle(n))))];
+      return vals.length === 1 ? vals[0] : 'mixed';
+    };
+    const text = {};
+    TEXT_TARGETS.forEach((t) => {
+      const nodes = [...el.querySelectorAll(t.sel)];
+      text[t.key] = {
+        weight: agree(nodes, (c) => weightBucket(Number(c.fontWeight))),
+        italic: agree(nodes, (c) => c.fontStyle === 'italic'),
+        upper: agree(nodes, (c) => c.textTransform === 'uppercase'),
+      };
+    });
+    const photo = el.querySelector('.photo');
+    const res = { text, photoShape: photo ? shapeOf(getComputedStyle(photo).borderTopLeftRadius) : 'circle' };
+    host.innerHTML = '';
+    defaultsCache[tplId] = res;
+    return res;
+  }
+
+  // ---------- design tab ----------
+
+  function swatchesHtml() {
+    const tplAccent = tplById(state.template).accent;
+    const custom = state.accent && !ACCENTS.some(([c]) => c === state.accent);
+    return (
+      `<div class="swatches">` +
+      `<button type="button" class="swatch auto ${state.accent ? '' : 'active'}" style="--c:${tplAccent}" data-color="" title="Kolor szablonu" aria-label="Kolor szablonu"></button>` +
+      ACCENTS.map(
+        ([c, label]) =>
+          `<button type="button" class="swatch ${c === state.accent ? 'active' : ''}" style="--c:${c}" data-color="${c}" title="${label}" aria-label="Kolor ${label}"></button>`
+      ).join('') +
+      `<label class="swatch custom ${custom ? 'active' : ''}" style="--c:${custom ? state.accent : 'transparent'}" title="Własny kolor">
+        <input type="color" id="accent-custom" value="${state.accent || tplAccent}" aria-label="Własny kolor">
+      </label></div>`
+    );
+  }
+
+  function fontPicker(slot, label) {
+    const tpl = tplById(state.template);
+    const tplFont = tpl.fonts[slot === 'head' ? 0 : 1];
+    const chosen = state.style[slot + 'Font'];
+    const shown = chosen || tplFont;
+    const face = (name) => `font-family:${esc(fontByName(name).stack)}`;
+    const option = (value, name, note = '') =>
+      `<button type="button" class="font-opt" role="option" aria-selected="${value === chosen}" data-font-slot="${slot}" data-font="${esc(value)}">
+        <span class="font-face" style="${face(name)}">${esc(name)}</span>${note ? `<span class="font-note">${note}</span>` : ''}
+      </button>`;
+    const group = (kind, title) =>
+      `<div class="font-group">${title}</div>` +
+      FONTS.filter((f) => f.kind === kind)
+        .map((f) => option(f.name, f.name))
+        .join('');
+    return `<details class="font-pick" data-slot="${slot}">
+      <summary aria-label="${esc(label)}: ${esc(shown)}">
+        <span class="font-face" style="${face(shown)}">${esc(shown)}</span>
+        ${chosen ? '' : '<span class="font-note">z szablonu</span>'}
+      </summary>
+      <div class="font-list" role="listbox" aria-label="${esc(label)}">
+        ${option('', tplFont, 'z szablonu')}
+        ${group('sans', 'Bezszeryfowe')}
+        ${group('serif', 'Szeryfowe')}
+      </div>
+    </details>`;
+  }
+
+  function choiceRow(label, opt, current, choices, { disabled = false, note = '' } = {}) {
+    return `<div class="d-row">
+      <span class="d-label">${esc(label)}</span>
+      <div class="d-ctrl">
+        <div class="seg" role="group" aria-label="${esc(label)}">${choices
+          .map(
+            ([v, l]) =>
+              `<button type="button" data-opt="${opt}" data-value="${v}" aria-pressed="${v === current}" ${disabled ? 'disabled' : ''}>${l}</button>`
+          )
+          .join('')}</div>
+        ${note ? `<span class="d-hint">${note}</span>` : ''}
+      </div>
+    </div>`;
+  }
+
+  function renderDesign() {
+    const pane = $('#design');
+    if (pane.hidden) return;
+    const tpl = tplById(state.template);
+    const st = state.style;
+    const def = templateDefaults(tpl.id);
+    let n = 0;
+    const sec = (title, body, extra = '') =>
+      `<section class="d-sec"><h3 class="sec-title">${sectionHead(++n, title)}</h3>${extra}${body}</section>`;
+
+    const template = `<div class="d-tpl">
+        <div><strong>${esc(tpl.name)}</strong><span>${esc(tpl.desc)}</span></div>
+        <button type="button" class="btn small" data-design="open-gallery">Zmień szablon</button>
+      </div>`;
+
+    const fonts =
+      `<div class="d-row"><span class="d-label">Nagłówki</span><div class="d-ctrl">${fontPicker('head', 'Czcionka nagłówków')}</div></div>` +
+      `<div class="d-row"><span class="d-label">Tekst</span><div class="d-ctrl">${fontPicker('body', 'Czcionka tekstu')}</div></div>`;
+
+    const pressed = (v) => (v === 'mixed' ? 'mixed' : String(v === true));
+    const textRows = TEXT_TARGETS.map((t) => {
+      const d = def.text[t.key];
+      const o = st.text[t.key] || {};
+      const w = o.weight || d.weight;
+      const it = typeof o.italic === 'boolean' ? o.italic : d.italic;
+      const up = typeof o.upper === 'boolean' ? o.upper : d.upper;
+      return `<div class="d-row">
+        <span class="d-label">${esc(t.label)}</span>
+        <div class="d-ctrl">
+          <div class="seg" role="group" aria-label="Grubość: ${esc(t.label)}">${WEIGHTS.map(
+            ([v, l]) =>
+              `<button type="button" data-text="${t.key}" data-prop="weight" data-value="${v}" aria-pressed="${w === v}" style="font-weight:${v}">${l}</button>`
+          ).join('')}</div>
+          <button type="button" class="tog tog-i" data-text="${t.key}" data-prop="italic" aria-pressed="${pressed(it)}" title="Kursywa" aria-label="Kursywa: ${esc(t.label)}">I</button>
+          ${
+            t.upper
+              ? `<button type="button" class="tog tog-u" data-text="${t.key}" data-prop="upper" aria-pressed="${pressed(up)}" title="Wielkie litery" aria-label="Wielkie litery: ${esc(t.label)}">AA</button>`
+              : ''
+          }
+        </div>
+      </div>`;
+    }).join('');
+
+    const layoutRows = [];
+    if (tpl.side) {
+      layoutRows.push(choiceRow('Kolumna boczna', 'side', st.side || tpl.side, [['left', 'Po lewej'], ['right', 'Po prawej']]));
+    }
+    const align = st.align || tpl.align;
+    if (tpl.align) {
+      layoutRows.push(choiceRow('Nagłówek', 'align', align, [['left', 'Do lewej'], ['center', 'Wyśrodkowany']]));
+    }
+    if (tpl.photo) {
+      layoutRows.push(
+        choiceRow('Zdjęcie', 'photoSide', align === 'center' ? '' : st.photoSide || tpl.photo, [['left', 'Po lewej'], ['right', 'Po prawej']], {
+          disabled: align === 'center',
+          note: align === 'center' ? 'nad imieniem' : '',
+        })
+      );
+    }
+    if (!tpl.noPhoto) {
+      layoutRows.push(
+        choiceRow('Kształt zdjęcia', 'photoShape', st.photoShape || def.photoShape, [['circle', 'Koło'], ['rounded', 'Zaokrąglone'], ['square', 'Kwadrat']])
+      );
+    }
+
+    const order = sectionOrder(tpl);
+    const names = tpl.layout === 'single' ? ['Główna część', 'Na dole strony'] : ['Kolumna główna', 'Kolumna boczna'];
+    const orderGroup = (g, idx) => {
+      const list = order[g];
+      const other = names[1 - idx];
+      const rows = list.length
+        ? list
+            .map(
+              (k, i) => `<li>
+            <span>${esc(sectionTitle(tpl, k))}</span>
+            <span class="order-actions">
+              <button type="button" class="icon" data-order="up" data-key="${k}" ${i === 0 ? 'disabled' : ''} title="Wyżej" aria-label="${esc(sectionTitle(tpl, k))}: wyżej">↑</button>
+              <button type="button" class="icon" data-order="down" data-key="${k}" ${i === list.length - 1 ? 'disabled' : ''} title="Niżej" aria-label="${esc(sectionTitle(tpl, k))}: niżej">↓</button>
+              <button type="button" class="icon" data-order="move" data-key="${k}" title="Przenieś: ${esc(other)}" aria-label="${esc(sectionTitle(tpl, k))}: przenieś do „${esc(other)}”">⇄</button>
+            </span>
+          </li>`
+            )
+            .join('')
+        : '<li class="empty">pusto</li>';
+      return `<div class="order-group"><div class="order-head">${names[idx]}</div><ol class="order-list">${rows}</ol></div>`;
+    };
+    const orderNote =
+      tpl.layout === 'sidebar' ? '<p class="d-note">Zdjęcie i kontakt zostają na górze kolumny bocznej.</p>' : '';
+
+    const customised = state.accent || JSON.stringify(st) !== JSON.stringify(defaultStyle());
+
+    pane.innerHTML =
+      sec('Szablon', template) +
+      sec('Kolor', swatchesHtml()) +
+      sec('Czcionki', fonts) +
+      sec('Styl tekstu', textRows) +
+      (layoutRows.length ? sec('Układ', layoutRows.join('')) : '') +
+      sec('Kolejność sekcji', `<div class="order">${orderGroup('main', 0)}${orderGroup('side', 1)}</div>`, orderNote) +
+      `<div class="d-foot"><button type="button" class="link-btn" data-design="reset" ${customised ? '' : 'disabled'}>Przywróć ustawienia szablonu</button></div>`;
+  }
+
+  function onDesignClick(e) {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    const tpl = tplById(state.template);
+    const st = state.style;
+    const d = b.dataset;
+
+    if (d.design === 'open-gallery') {
+      openGallery();
+      return;
+    }
+    if (d.design === 'reset') {
+      state.style = defaultStyle();
+      state.accent = '';
+    } else if ('color' in d) {
+      state.accent = d.color;
+    } else if (d.fontSlot) {
+      st[d.fontSlot + 'Font'] = d.font;
+    } else if (d.text) {
+      // store a choice only while it differs from the template, so switching templates keeps their character
+      const def = templateDefaults(tpl.id).text[d.text];
+      const o = st.text[d.text];
+      if (d.prop === 'weight') {
+        const v = Number(d.value);
+        if (v === def.weight) delete o.weight;
+        else o.weight = v;
+      } else {
+        const cur = typeof o[d.prop] === 'boolean' ? o[d.prop] : def[d.prop];
+        const next = cur !== true;
+        if (next === def[d.prop]) delete o[d.prop];
+        else o[d.prop] = next;
+      }
+    } else if (d.opt) {
+      const dflt = {
+        side: tpl.side,
+        align: tpl.align,
+        photoSide: tpl.photo,
+        photoShape: templateDefaults(tpl.id).photoShape,
+      }[d.opt];
+      st[d.opt] = d.value === dflt ? '' : d.value;
+    } else if (d.order) {
+      const o = sectionOrder(tpl);
+      const g = o.main.includes(d.key) ? 'main' : 'side';
+      const list = o[g];
+      const i = list.indexOf(d.key);
+      if (d.order === 'up' && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+      else if (d.order === 'down' && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
+      else if (d.order === 'move') {
+        list.splice(i, 1);
+        o[g === 'main' ? 'side' : 'main'].push(d.key);
+      }
+      st.order = JSON.stringify(o) === JSON.stringify(defaultOrder(tpl)) ? null : o;
+    } else {
+      return;
+    }
+    const focusKey = focusSignature(b);
+    renderDesign();
+    renderPreview();
+    save();
+    restoreFocus(focusKey);
+  }
+
+  // keep keyboard focus on the "same" button after the panel is re-rendered
+  function focusSignature(b) {
+    if (b.dataset.fontSlot) return `[data-slot="${b.dataset.fontSlot}"] summary`;
+    const attrs = ['data-design', 'data-color', 'data-text', 'data-prop', 'data-value', 'data-opt', 'data-order', 'data-key'];
+    return attrs
+      .filter((a) => b.hasAttribute(a) && !(a === 'data-value' && b.hasAttribute('data-order')))
+      .map((a) => `[${a}="${CSS.escape(b.getAttribute(a))}"]`)
+      .join('');
+  }
+
+  function restoreFocus(sel) {
+    if (!sel) return;
+    const el = $(`#design ${sel}`);
+    if (el && !el.disabled) el.focus({ preventScroll: true });
+  }
+
+  function showTab(name) {
+    const design = name === 'design';
+    $('#tab-content').setAttribute('aria-selected', String(!design));
+    $('#tab-design').setAttribute('aria-selected', String(design));
+    $('#editor').hidden = design;
+    $('#design').hidden = !design;
+    if (design) {
+      ensureFonts(FONTS.map((f) => f.name));
+      renderDesign();
+    }
+    $('.editor').scrollTop = 0;
   }
 
   // ---------- template gallery ----------
@@ -709,6 +1173,7 @@
   const listFilled = (list) =>
     list.some((it) => Object.entries(it).some(([k, v]) => k !== 'id' && typeof v === 'string' && filled(v)));
 
+  // The user's data with sample content in every empty section.
   function galleryState() {
     const sample = sampleState();
     const r = state;
@@ -733,13 +1198,12 @@
   function openGallery() {
     const grid = $('#gallery-grid');
     grid.innerHTML = TEMPLATES.map(
-      (t) => `
+      (t, i) => `
       <button type="button" class="tpl-card ${t.id === state.template ? 'active' : ''}" data-tpl="${t.id}">
         <div class="tpl-thumb"><article class="cv"></article></div>
-        <div class="tpl-meta"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></div>
+        <div class="tpl-meta"><span class="tpl-num">${pad2(i + 1)}</span><strong>${esc(t.name)}</strong><span class="tpl-desc">${esc(t.desc)}</span></div>
       </button>`
     ).join('');
-    // thumbnails are rendered from the user's data, with sample content filling every empty section
     const real = state;
     state = galleryState();
     try {
@@ -753,7 +1217,7 @@
 
   function chooseTemplate(id) {
     state.template = id;
-    renderToolbar();
+    renderDesign();
     renderPreview();
     save();
     $('#gallery').close();
@@ -764,45 +1228,34 @@
     const pane = $('#preview-pane');
     const scaler = $('#preview-scale');
     const cv = $('#cv');
-    const available = pane.clientWidth - 48;
+    const available = pane.clientWidth - 64;
     const natural = cv.offsetWidth;
     if (!natural || available <= 0) return;
     const scale = Math.min(1, available / natural);
     cv.style.transform = `scale(${scale})`;
     scaler.style.height = `${cv.offsetHeight * scale}px`;
     scaler.style.width = `${natural * scale}px`;
+    updatePageInfo();
+  }
+
+  const PAGE_PX = (297 * 96) / 25.4;
+  const pageCount = () => Math.max(1, Math.ceil(($('#cv').offsetHeight - 2) / PAGE_PX));
+
+  function updatePageInfo() {
+    const n = pageCount();
+    $('#page-info').textContent = `A4 · ${n} ${plural(n, 'strona', 'strony', 'stron')}`;
   }
 
   // Stretch the CV to a whole number of A4 pages so backgrounds (e.g. the sidebar) reach the bottom of the last page.
   function padToFullPages() {
     const cv = $('#cv');
     cv.style.minHeight = '';
-    const pagePx = (297 * 96) / 25.4;
-    const pages = Math.max(1, Math.ceil((cv.offsetHeight - 2) / pagePx));
-    cv.style.minHeight = `calc(${pages * 297}mm - 1mm)`;
-  }
-
-  // ---------- toolbar ----------
-
-  function renderToolbar() {
-    $('#btn-templates-name').textContent = tplById(state.template).name;
-    $('#font').value = state.font;
-    const tplAccent = tplById(state.template).accent;
-    const custom = state.accent && !ACCENTS.some(([c]) => c === state.accent);
-    $('#swatches').innerHTML =
-      `<button type="button" class="swatch auto ${state.accent ? '' : 'active'}" style="--c:${tplAccent}" data-color="" title="Kolor szablonu" aria-label="Kolor szablonu"></button>` +
-      ACCENTS.map(
-        ([c, label]) =>
-          `<button type="button" class="swatch ${c === state.accent ? 'active' : ''}" style="--c:${c}" data-color="${c}" title="${label}" aria-label="Kolor ${label}"></button>`
-      ).join('') +
-      `<label class="swatch custom ${custom ? 'active' : ''}" style="--c:${custom ? state.accent : 'transparent'}" title="Własny kolor">
-        <input type="color" id="accent-custom" value="${state.accent || tplAccent}" aria-label="Własny kolor">
-      </label>`;
+    cv.style.minHeight = `calc(${pageCount() * 297}mm - 1mm)`;
   }
 
   function renderAll() {
-    renderToolbar();
     renderEditor();
+    renderDesign();
     syncDisabled();
     renderPreview();
   }
@@ -814,18 +1267,21 @@
     });
   }
 
-  function downloadPdf() {
+  async function downloadPdf() {
     const p = state.personal;
     const name = [p.firstName, p.lastName].filter(Boolean).join(' ');
     const prevTitle = document.title;
     document.title = name ? `CV - ${name}` : 'CV';
     toast('W oknie drukowania wybierz „Zapisz jako PDF”.');
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
     // allow the toast to paint before the blocking print dialog opens
     setTimeout(() => {
       window.print();
       document.title = prevTitle;
     }, 50);
   }
+
+  const keepDesign = (next) => ({ ...next, template: state.template, accent: state.accent, style: state.style });
 
   function bind() {
     const editor = $('#editor');
@@ -836,6 +1292,38 @@
     });
     editor.addEventListener('click', onEditorClick);
 
+    const design = $('#design');
+    design.addEventListener('click', onDesignClick);
+    // custom colour: update the CV live while dragging, refresh the swatches when the picker closes
+    design.addEventListener('input', (e) => {
+      if (e.target.id !== 'accent-custom') return;
+      state.accent = e.target.value;
+      renderPreview();
+      save();
+    });
+    design.addEventListener('change', (e) => {
+      if (e.target.id === 'accent-custom') renderDesign();
+    });
+
+    // font pickers: one open at a time, closed by a click elsewhere or Escape
+    document.addEventListener('click', (e) => {
+      document.querySelectorAll('.font-pick[open]').forEach((d) => {
+        if (!d.contains(e.target)) d.open = false;
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const open = $('.font-pick[open]');
+      if (open) {
+        open.open = false;
+        open.querySelector('summary').focus();
+      }
+    });
+
+    document.querySelectorAll('.editor-tabs [role="tab"]').forEach((b) =>
+      b.addEventListener('click', () => showTab(b.dataset.tab))
+    );
+
     $('#btn-templates').addEventListener('click', openGallery);
     $('#gallery-grid').addEventListener('click', (e) => {
       const card = e.target.closest('[data-tpl]');
@@ -844,40 +1332,17 @@
     $('#gallery').addEventListener('click', (e) => {
       if (e.target.id === 'gallery' || e.target.closest('[data-close]')) $('#gallery').close();
     });
-    $('#font').addEventListener('change', (e) => {
-      state.font = e.target.value;
-      renderPreview();
-      save();
-    });
-    $('#swatches').addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-color]');
-      if (!b) return;
-      state.accent = b.dataset.color;
-      renderToolbar();
-      renderPreview();
-      save();
-    });
-    // custom colour: update the CV live while dragging, refresh the swatches when the picker closes
-    $('#swatches').addEventListener('input', (e) => {
-      if (e.target.id !== 'accent-custom') return;
-      state.accent = e.target.value;
-      renderPreview();
-      save();
-    });
-    $('#swatches').addEventListener('change', (e) => {
-      if (e.target.id === 'accent-custom') renderToolbar();
-    });
 
     $('#btn-pdf').addEventListener('click', downloadPdf);
     $('#btn-sample').addEventListener('click', () => {
       if (hasContent() && !confirm('Zastąpić obecne dane przykładowym CV?')) return;
-      state = sampleState();
+      state = keepDesign(sampleState());
       renderAll();
       save();
     });
     $('#btn-reset').addEventListener('click', () => {
-      if (!confirm('Usunąć wszystkie wpisane dane?')) return;
-      state = emptyState();
+      if (!confirm('Usunąć wszystkie wpisane dane? Ustawienia wyglądu zostaną.')) return;
+      state = keepDesign(emptyState());
       renderAll();
       save();
     });
@@ -890,17 +1355,25 @@
       })
     );
 
+    // don't lose the last keystrokes when the tab is closed or reloaded
+    window.addEventListener('pagehide', () => {
+      if (saveTimer) saveNow();
+    });
     window.addEventListener('resize', fitPreview);
     window.addEventListener('beforeprint', padToFullPages);
     window.addEventListener('afterprint', () => {
       $('#cv').style.minHeight = '';
     });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPreview);
+    // web fonts change the length of the text: re-measure when they arrive
+    if (document.fonts) {
+      document.fonts.addEventListener('loadingdone', fitPreview);
+      document.fonts.ready.then(fitPreview);
+    }
   }
 
   function hasContent() {
     const e = emptyState();
-    return JSON.stringify({ ...state, template: e.template, font: e.font, accent: e.accent }) !== JSON.stringify(e);
+    return CONTENT_KEYS.some((k) => JSON.stringify(state[k]) !== JSON.stringify(e[k]));
   }
 
   bind();

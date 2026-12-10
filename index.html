@@ -4,38 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kreator CV</title>
-  <meta name="description" content="Darmowy kreator CV działający w przeglądarce. Wypełnij formularz, wybierz szablon i pobierz CV jako PDF.">
+  <meta name="description" content="Kreator CV działający w przeglądarce. Wypełnij formularz, dopasuj wygląd i pobierz CV jako PDF.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Lora:wght@400;600;700&family=Manrope:wght@300;400;500;700;800&family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <!-- interface typefaces; the CV typefaces are loaded on demand from js/app.js -->
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/cv.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">Kreator&nbsp;CV</div>
-    <div class="toolbar">
-      <div class="tool">
-        <span>Szablon</span>
-        <button type="button" class="btn select-btn" id="btn-templates"><span id="btn-templates-name">Klasyczny</span> <span aria-hidden="true">▾</span></button>
-      </div>
-      <label class="tool">
-        <span>Czcionka</span>
-        <select id="font">
-          <option value="auto">Z szablonu</option>
-          <option value="sans">Bezszeryfowa</option>
-          <option value="serif">Szeryfowa</option>
-        </select>
-      </label>
-      <div class="tool">
-        <span>Kolor</span>
-        <div class="swatches" id="swatches"></div>
-      </div>
-      <div class="spacer"></div>
-      <button type="button" class="btn ghost" id="btn-sample">Wczytaj przykład</button>
-      <button type="button" class="btn ghost" id="btn-reset">Wyczyść</button>
-      <button type="button" class="btn primary" id="btn-pdf">Pobierz PDF</button>
-    </div>
+    <a class="wordmark" href="./">Kreator <em>CV</em></a>
+    <nav class="top-actions" aria-label="Akcje">
+      <button type="button" class="link-btn" id="btn-templates">Szablony</button>
+      <button type="button" class="link-btn" id="btn-sample">Wczytaj przykład</button>
+      <button type="button" class="link-btn" id="btn-reset">Wyczyść</button>
+    </nav>
+    <button type="button" class="btn primary" id="btn-pdf">Pobierz PDF</button>
   </header>
 
   <nav class="mobile-tabs">
@@ -44,18 +29,29 @@
   </nav>
 
   <main class="layout" data-view="editor">
-    <section class="editor" id="editor" aria-label="Formularz CV"></section>
+    <section class="editor" aria-label="Edycja CV">
+      <div class="editor-tabs" role="tablist">
+        <button type="button" role="tab" id="tab-content" data-tab="content" aria-controls="editor" aria-selected="true">Treść</button>
+        <button type="button" role="tab" id="tab-design" data-tab="design" aria-controls="design" aria-selected="false">Wygląd</button>
+      </div>
+      <div class="pane" id="editor" role="tabpanel" aria-labelledby="tab-content"></div>
+      <div class="pane" id="design" role="tabpanel" aria-labelledby="tab-design" hidden></div>
+    </section>
     <section class="preview" id="preview-pane" aria-label="Podgląd CV">
       <div class="preview-scale" id="preview-scale">
         <article class="cv" id="cv"></article>
       </div>
+      <p class="page-info" id="page-info"></p>
     </section>
   </main>
+
+  <!-- off-screen copy of the CV, used to read the template's own text styles -->
+  <div id="probe" aria-hidden="true"></div>
 
   <dialog class="gallery" id="gallery" aria-label="Wybierz szablon">
     <div class="gallery-head">
       <div>
-        <h2>Wybierz szablon</h2>
+        <h2>Szablony</h2>
         <p>Puste sekcje formularza są w podglądzie wypełnione przykładowymi danymi.</p>
       </div>
       <button type="button" class="icon" data-close aria-label="Zamknij">✕</button>

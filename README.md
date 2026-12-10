@@ -4,11 +4,19 @@ Prosty kreator CV działający w całości w przeglądarce: bez kont, bez serwer
 
 ## Funkcje
 
-- Formularz z podglądem na żywo (strona A4, z zaznaczonym podziałem stron)
+- Formularz z podglądem na żywo (strona A4, z zaznaczonym podziałem stron i licznikiem stron)
 - 12 szablonów do wyboru w galerii z podglądem Twoich danych, każdy z własną typografią i kolorem:
   Klasyczny, Nowoczesny, Minimalistyczny, Profesjonalny, Biznesowy, Kreatywny, Elegancki,
   Redakcyjny, Oś czasu, Kompaktowy, Geometryczny i Prosty (ATS, bez zdjęcia i grafik)
-- Kolor i czcionka dobrane do szablonu, z możliwością zmiany (8 kolorów lub własny, czcionka bezszeryfowa / szeryfowa)
+- Zakładka „Wygląd”: każdy szablon można dopasować do siebie
+  - kolor: 8 gotowych lub własny
+  - czcionki nagłówków i tekstu, osobno (18 krojów Google Fonts, bezszeryfowe i szeryfowe)
+  - grubość (lekka / normalna / gruba), kursywa i wielkie litery dla imienia i nazwiska,
+    tytułu zawodowego, nagłówków sekcji oraz stanowisk
+  - układ: kolumna boczna po lewej lub prawej, nagłówek do lewej lub wyśrodkowany,
+    zdjęcie po lewej lub prawej, kształt zdjęcia (koło, zaokrąglone, kwadrat)
+  - kolejność sekcji i przenoszenie ich między kolumnami
+  - jeden przycisk przywraca ustawienia szablonu
 - Zdjęcie: automatycznie przycinane do kwadratu i zmniejszane
 - Sekcje: dane osobowe, podsumowanie, doświadczenie, wykształcenie, umiejętności (z oceną 1–5),
   języki (A1–C2 lub opisowo), cechy charakteru, kursy i certyfikaty, zainteresowania, klauzula RODO
@@ -40,5 +48,5 @@ wybierz gałąź `main` i folder `/ (root)`. Strona będzie dostępna pod adrese
 index.html    – układ strony
 css/app.css   – wygląd edytora
 css/cv.css    – szablony CV i ustawienia wydruku
-js/app.js     – formularz, podgląd, zapis, eksport
+js/app.js     – formularz, ustawienia wyglądu, podgląd, zapis, eksport
 ```
