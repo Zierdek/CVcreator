@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kreator CV</title>
+  <meta name="description" content="Darmowy kreator CV działający w przeglądarce. Wypełnij formularz, wybierz szablon i pobierz CV jako PDF.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600;700&display=swap&subset=latin-ext" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/cv.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Kreator&nbsp;CV</div>
+    <div class="toolbar">
+      <label class="tool">
+        <span>Szablon</span>
+        <select id="template">
+          <option value="classic">Klasyczny</option>
+          <option value="modern">Nowoczesny</option>
+          <option value="minimal">Minimalistyczny</option>
+        </select>
+      </label>
+      <label class="tool">
+        <span>Czcionka</span>
+        <select id="font">
+          <option value="sans">Bezszeryfowa</option>
+          <option value="serif">Szeryfowa</option>
+        </select>
+      </label>
+      <div class="tool">
+        <span>Kolor</span>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <div class="spacer"></div>
+      <button type="button" class="btn ghost" id="btn-sample">Wczytaj przykład</button>
+      <button type="button" class="btn ghost" id="btn-reset">Wyczyść</button>
+      <button type="button" class="btn primary" id="btn-pdf">Pobierz PDF</button>
+    </div>
+  </header>
+
+  <nav class="mobile-tabs">
+    <button type="button" class="active" data-view="editor">Edycja</button>
+    <button type="button" data-view="preview">Podgląd</button>
+  </nav>
+
+  <main class="layout" data-view="editor">
+    <section class="editor" id="editor" aria-label="Formularz CV"></section>
+    <section class="preview" id="preview-pane" aria-label="Podgląd CV">
+      <div class="preview-scale" id="preview-scale">
+        <article class="cv" id="cv"></article>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
