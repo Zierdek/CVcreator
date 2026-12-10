@@ -402,6 +402,104 @@ textarea {
   gap: 8px 10px;
 }
 
+/* ---------- template gallery ---------- */
+
+.select-btn {
+  padding: 5px 10px;
+  min-width: 150px;
+  justify-content: space-between;
+  font-weight: 400;
+}
+
+.gallery {
+  width: min(1100px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgb(16 24 40 / 0.3);
+}
+
+.gallery::backdrop {
+  background: rgb(16 24 40 / 0.5);
+}
+
+.gallery-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+
+.gallery-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.gallery-grid {
+  --thumb-scale: 0.25;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(210mm * 0.25 + 18px), 1fr));
+  gap: 18px;
+  padding: 20px;
+  background: var(--bg);
+}
+
+.tpl-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 9px 12px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.tpl-card:hover {
+  box-shadow: 0 6px 18px rgb(16 24 40 / 0.12);
+}
+
+.tpl-card.active {
+  border-color: var(--primary);
+}
+
+.tpl-thumb {
+  width: calc(210mm * var(--thumb-scale));
+  height: calc(297mm * var(--thumb-scale));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  pointer-events: none;
+  text-align: left;
+}
+
+.tpl-thumb .cv {
+  transform: scale(var(--thumb-scale));
+  transform-origin: top left;
+}
+
+.tpl-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tpl-meta span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
 /* ---------- toast ---------- */
 
 .toast {
@@ -493,6 +591,7 @@ textarea {
 @media print {
   .topbar,
   .mobile-tabs,
+  .gallery,
   .editor,
   .toast {
     display: none !important;

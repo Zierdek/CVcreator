@@ -5,6 +5,21 @@
 
   const ACCENTS = ['#2563eb', '#0f766e', '#7c3aed', '#be123c', '#c2410c', '#334155'];
 
+  // layout: single = one column; sidebar = full-height side column; split = header on top, then two columns
+  const TEMPLATES = [
+    { id: 'classic', name: 'Klasyczny', desc: 'Jedna kolumna, wyraźne nagłówki sekcji', layout: 'single' },
+    { id: 'modern', name: 'Nowoczesny', desc: 'Jasna kolumna boczna ze zdjęciem', layout: 'sidebar' },
+    { id: 'minimal', name: 'Minimalistyczny', desc: 'Dużo powietrza, nagłówki po lewej', layout: 'single' },
+    { id: 'professional', name: 'Profesjonalny', desc: 'Dwie kolumny, umiejętności po prawej', layout: 'split' },
+    { id: 'executive', name: 'Biznesowy', desc: 'Ciemna kolumna boczna, mocny kontrast', layout: 'sidebar' },
+    { id: 'creative', name: 'Kreatywny', desc: 'Kolorowy baner z nazwiskiem', layout: 'single' },
+    { id: 'elegant', name: 'Elegancki', desc: 'Wyśrodkowany nagłówek, delikatne linie', layout: 'single' },
+    { id: 'timeline', name: 'Oś czasu', desc: 'Doświadczenie na osi czasu', layout: 'single' },
+    { id: 'compact', name: 'Kompaktowy', desc: 'Mniejsza czcionka, więcej treści na stronie', layout: 'split' },
+    { id: 'ats', name: 'Prosty (ATS)', desc: 'Sam tekst, bez zdjęcia i grafik', layout: 'single' },
+  ];
+  const tplById = (id) => TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
+
   const LANGUAGE_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'ojczysty'];
 
   const DEFAULT_GDPR =
@@ -179,6 +194,7 @@
       if (!raw) return emptyState();
       const base = emptyState();
       const saved = JSON.parse(raw);
+      if (saved.template && !TEMPLATES.some((t) => t.id === saved.template)) delete saved.template;
       return {
         ...base,
         ...saved,
@@ -574,60 +590,91 @@
     return ls.length ? ls.map((l) => `<p>${esc(l)}</p>`).join('') : '';
   }
 
-  function renderPreview() {
+  function cvMarkup(tplId) {
+    const tpl = tplById(tplId);
     const p = state.personal;
     const name = [p.firstName, p.lastName].filter(Boolean).map(esc).join(' ') || 'Imię i nazwisko';
     const photo = state.photo && state.showPhoto ? `<img class="photo" src="${state.photo}" alt="">` : '';
-    const header = `
-      <header class="cv-header">
-        ${photo}
-        <div class="who">
-          <h1>${name}</h1>
-          ${p.title ? `<div class="role">${esc(p.title)}</div>` : ''}
-        </div>
-      </header>`;
+    const who = `<div class="who"><h1>${name}</h1>${p.title ? `<div class="role">${esc(p.title)}</div>` : ''}</div>`;
     const contactList = contacts();
+    const contactsUl = contactList ? `<ul class="contacts">${contactList}</ul>` : '';
     const gdpr = state.gdpr.enabled && state.gdpr.text.trim() ? `<footer class="gdpr">${esc(state.gdpr.text)}</footer>` : '';
 
     const main =
       sectionBlock('Podsumowanie', summaryHtml(), 'summary') +
-      sectionBlock('Doświadczenie zawodowe', experienceHtml()) +
-      sectionBlock('Wykształcenie', educationHtml()) +
-      sectionBlock('Kursy i certyfikaty', coursesHtml());
+      sectionBlock('Doświadczenie zawodowe', experienceHtml(), 'experience') +
+      sectionBlock('Wykształcenie', educationHtml(), 'education') +
+      sectionBlock('Kursy i certyfikaty', coursesHtml(), 'courses');
     const side =
-      sectionBlock('Umiejętności', skillsHtml()) +
-      sectionBlock('Języki obce', languagesHtml()) +
-      sectionBlock('Zainteresowania', interestsHtml());
+      sectionBlock('Umiejętności', skillsHtml(), 'skills') +
+      sectionBlock('Języki obce', languagesHtml(), 'languages') +
+      sectionBlock('Zainteresowania', interestsHtml(), 'interests');
 
-    let html;
-    if (state.template === 'modern') {
-      html = `
+    if (tpl.layout === 'sidebar') {
+      return `
         <aside class="cv-side">
           ${photo}
-          ${contactList ? `<section class="cv-section"><h2>Kontakt</h2><ul class="contacts">${contactList}</ul></section>` : ''}
+          ${contactList ? `<section class="cv-section"><h2>Kontakt</h2>${contactsUl}</section>` : ''}
           ${side}
         </aside>
         <div class="cv-main">
-          <header class="cv-header"><div class="who"><h1>${name}</h1>${p.title ? `<div class="role">${esc(p.title)}</div>` : ''}</div></header>
+          <header class="cv-header">${who}</header>
           ${main}
           ${gdpr}
         </div>`;
-    } else {
-      html = `
-        ${header}
-        ${contactList ? `<ul class="contacts">${contactList}</ul>` : ''}
-        <div class="cv-body">
-          ${main}
-          <div class="cv-cols">${side}</div>
+    }
+    const top = `<div class="cv-top"><header class="cv-header">${photo}${who}</header>${contactsUl}</div>`;
+    if (tpl.layout === 'split') {
+      return `
+        ${top}
+        <div class="cv-split">
+          <div class="cv-main">${main}</div>
+          <aside class="cv-side">${side}</aside>
         </div>
         ${gdpr}`;
     }
+    return `
+      ${top}
+      <div class="cv-body">
+        ${main}
+        <div class="cv-cols">${side}</div>
+      </div>
+      ${gdpr}`;
+  }
 
-    const cv = $('#cv');
-    cv.className = `cv tpl-${state.template} font-${state.font}`;
-    cv.style.setProperty('--accent', state.accent);
-    cv.innerHTML = html;
+  function applyCv(el, tplId) {
+    el.className = `cv tpl-${tplId} layout-${tplById(tplId).layout} font-${state.font}`;
+    el.style.setProperty('--accent', state.accent);
+    el.innerHTML = cvMarkup(tplId);
+  }
+
+  function renderPreview() {
+    applyCv($('#cv'), state.template);
     fitPreview();
+  }
+
+  // ---------- template gallery ----------
+
+  function openGallery() {
+    const grid = $('#gallery-grid');
+    grid.innerHTML = TEMPLATES.map(
+      (t) => `
+      <button type="button" class="tpl-card ${t.id === state.template ? 'active' : ''}" data-tpl="${t.id}">
+        <div class="tpl-thumb"><article class="cv"></article></div>
+        <div class="tpl-meta"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></div>
+      </button>`
+    ).join('');
+    grid.querySelectorAll('.tpl-card').forEach((card) => applyCv(card.querySelector('.cv'), card.dataset.tpl));
+    $('#gallery').showModal();
+    grid.querySelector('.tpl-card.active')?.focus();
+  }
+
+  function chooseTemplate(id) {
+    state.template = id;
+    renderToolbar();
+    renderPreview();
+    save();
+    $('#gallery').close();
   }
 
   // Scale the A4 page so it fits the width of the preview pane.
@@ -656,7 +703,7 @@
   // ---------- toolbar ----------
 
   function renderToolbar() {
-    $('#template').value = state.template;
+    $('#btn-templates-name').textContent = tplById(state.template).name;
     $('#font').value = state.font;
     $('#swatches').innerHTML = ACCENTS.map(
       (c) =>
@@ -700,10 +747,13 @@
     });
     editor.addEventListener('click', onEditorClick);
 
-    $('#template').addEventListener('change', (e) => {
-      state.template = e.target.value;
-      renderPreview();
-      save();
+    $('#btn-templates').addEventListener('click', openGallery);
+    $('#gallery-grid').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-tpl]');
+      if (card) chooseTemplate(card.dataset.tpl);
+    });
+    $('#gallery').addEventListener('click', (e) => {
+      if (e.target.id === 'gallery' || e.target.closest('[data-close]')) $('#gallery').close();
     });
     $('#font').addEventListener('change', (e) => {
       state.font = e.target.value;

@@ -15,14 +15,10 @@
   <header class="topbar">
     <div class="brand">Kreator&nbsp;CV</div>
     <div class="toolbar">
-      <label class="tool">
+      <div class="tool">
         <span>Szablon</span>
-        <select id="template">
-          <option value="classic">Klasyczny</option>
-          <option value="modern">Nowoczesny</option>
-          <option value="minimal">Minimalistyczny</option>
-        </select>
-      </label>
+        <button type="button" class="btn select-btn" id="btn-templates"><span id="btn-templates-name">Klasyczny</span> <span aria-hidden="true">▾</span></button>
+      </div>
       <label class="tool">
         <span>Czcionka</span>
         <select id="font">
@@ -54,6 +50,14 @@
       </div>
     </section>
   </main>
+
+  <dialog class="gallery" id="gallery" aria-label="Wybierz szablon">
+    <div class="gallery-head">
+      <h2>Wybierz szablon</h2>
+      <button type="button" class="icon" data-close aria-label="Zamknij">✕</button>
+    </div>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
