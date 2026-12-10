@@ -5,10 +5,10 @@ Prosty kreator CV działający w całości w przeglądarce: bez kont, bez serwer
 ## Funkcje
 
 - Formularz z podglądem na żywo (strona A4, z zaznaczonym podziałem stron)
-- 11 szablonów do wyboru w galerii z podglądem Twoich danych:
-  Klasyczny, Nowoczesny, Minimalistyczny, Profesjonalny, Biznesowy, Kreatywny,
-  Elegancki, Oś czasu, Kompaktowy, Geometryczny i Prosty (ATS, bez zdjęcia i grafik)
-- Wybór koloru akcentu i czcionki (bezszeryfowa / szeryfowa)
+- 12 szablonów do wyboru w galerii z podglądem Twoich danych, każdy z własną typografią i kolorem:
+  Klasyczny, Nowoczesny, Minimalistyczny, Profesjonalny, Biznesowy, Kreatywny, Elegancki,
+  Redakcyjny, Oś czasu, Kompaktowy, Geometryczny i Prosty (ATS, bez zdjęcia i grafik)
+- Kolor i czcionka dobrane do szablonu, z możliwością zmiany (8 kolorów lub własny, czcionka bezszeryfowa / szeryfowa)
 - Zdjęcie: automatycznie przycinane do kwadratu i zmniejszane
 - Sekcje: dane osobowe, podsumowanie, doświadczenie, wykształcenie, umiejętności (z oceną 1–5),
   języki (A1–C2 lub opisowo), cechy charakteru, kursy i certyfikaty, zainteresowania, klauzula RODO

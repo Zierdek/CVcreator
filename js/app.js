@@ -3,21 +3,32 @@
 
   const STORAGE_KEY = 'kreator-cv:v1';
 
-  const ACCENTS = ['#2563eb', '#0f766e', '#7c3aed', '#be123c', '#c2410c', '#334155'];
+  const ACCENTS = [
+    ['#1f3a5f', 'granatowy'],
+    ['#2b59c3', 'niebieski'],
+    ['#0f6e6e', 'morski'],
+    ['#2f6b4f', 'butelkowa zieleń'],
+    ['#8a2a3b', 'bordowy'],
+    ['#c0583a', 'terakota'],
+    ['#6a4c93', 'śliwkowy'],
+    ['#3d4451', 'grafitowy'],
+  ];
 
   // layout: single = one column; sidebar = full-height side column; split = header on top, then two columns
+  // accent: the template's own colour, used until the user picks one
   const TEMPLATES = [
-    { id: 'classic', name: 'Klasyczny', desc: 'Jedna kolumna, wyraźne nagłówki sekcji', layout: 'single' },
-    { id: 'modern', name: 'Nowoczesny', desc: 'Jasna kolumna boczna ze zdjęciem', layout: 'sidebar' },
-    { id: 'minimal', name: 'Minimalistyczny', desc: 'Dużo powietrza, nagłówki po lewej', layout: 'single' },
-    { id: 'professional', name: 'Profesjonalny', desc: 'Dwie kolumny, umiejętności po prawej', layout: 'split' },
-    { id: 'executive', name: 'Biznesowy', desc: 'Ciemna kolumna boczna, mocny kontrast', layout: 'sidebar' },
-    { id: 'creative', name: 'Kreatywny', desc: 'Kolorowy baner z nazwiskiem', layout: 'single' },
-    { id: 'elegant', name: 'Elegancki', desc: 'Wyśrodkowany nagłówek, delikatne linie', layout: 'single' },
-    { id: 'timeline', name: 'Oś czasu', desc: 'Doświadczenie na osi czasu', layout: 'single' },
-    { id: 'compact', name: 'Kompaktowy', desc: 'Mniejsza czcionka, więcej treści na stronie', layout: 'split' },
-    { id: 'geo', name: 'Geometryczny', desc: 'Zdjęcie na tle koła, kolorowe narożniki', layout: 'split', summaryInSide: true },
-    { id: 'ats', name: 'Prosty (ATS)', desc: 'Sam tekst, bez zdjęcia i grafik', layout: 'single' },
+    { id: 'classic', name: 'Klasyczny', desc: 'Szeryfowe nagłówki, podwójna linia, ponadczasowy', layout: 'single', accent: '#1f3a5f' },
+    { id: 'modern', name: 'Nowoczesny', desc: 'Jasna kolumna boczna, wyraziste imię i nazwisko', layout: 'sidebar', accent: '#2b59c3' },
+    { id: 'minimal', name: 'Minimalistyczny', desc: 'Dużo powietrza, cienkie linie, etykiety po lewej', layout: 'single', accent: '#3d4451' },
+    { id: 'professional', name: 'Profesjonalny', desc: 'Dwie kolumny, panel z umiejętnościami', layout: 'split', accent: '#0f6e6e' },
+    { id: 'executive', name: 'Biznesowy', desc: 'Ciemna kolumna boczna, klasyczna antykwa', layout: 'sidebar', accent: '#1f3a5f' },
+    { id: 'creative', name: 'Kreatywny', desc: 'Kolorowy, skośny baner i umiejętności jako etykiety', layout: 'single', accent: '#c0583a' },
+    { id: 'elegant', name: 'Elegancki', desc: 'Wyśrodkowany, szlachetna szeryfowa typografia', layout: 'single', accent: '#8b6f4e' },
+    { id: 'editorial', name: 'Redakcyjny', desc: 'Jak strona magazynu: duże nazwisko, numerowane sekcje', layout: 'single', accent: '#b3362b' },
+    { id: 'timeline', name: 'Oś czasu', desc: 'Daty po lewej, doświadczenie na osi czasu', layout: 'single', accent: '#0f6e6e' },
+    { id: 'compact', name: 'Kompaktowy', desc: 'Gęsty układ, dużo treści na jednej stronie', layout: 'split', accent: '#2f6b4f' },
+    { id: 'geo', name: 'Geometryczny', desc: 'Zdjęcie na tle koła, kolorowe narożniki', layout: 'split', summaryInSide: true, accent: '#3b5bdb' },
+    { id: 'ats', name: 'Prosty (ATS)', desc: 'Sam tekst, bez zdjęcia i grafik', layout: 'single', accent: '#111111' },
   ];
   const tplById = (id) => TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
 
@@ -112,8 +123,9 @@
 
   const emptyState = () => ({
     template: 'classic',
-    font: 'sans',
-    accent: ACCENTS[0],
+    v: 2,
+    font: 'auto',
+    accent: '',
     personal: Object.fromEntries(PERSONAL_FIELDS.map((f) => [f.k, ''])),
     photo: '',
     showPhoto: true,
@@ -196,6 +208,12 @@
       const base = emptyState();
       const saved = JSON.parse(raw);
       if (saved.template && !TEMPLATES.some((t) => t.id === saved.template)) delete saved.template;
+      if (!saved.v) {
+        // v1 defaults become "follow the template"
+        if (saved.font === 'sans') saved.font = 'auto';
+        if (saved.accent === '#2563eb') saved.accent = '';
+        saved.v = 2;
+      }
       return {
         ...base,
         ...saved,
@@ -611,7 +629,9 @@
   function cvMarkup(tplId) {
     const tpl = tplById(tplId);
     const p = state.personal;
-    const name = [p.firstName, p.lastName].filter(Boolean).map(esc).join(' ') || 'Imię i nazwisko';
+    const fn = p.firstName.trim() ? `<span class="fn">${esc(p.firstName.trim())}</span>` : '';
+    const ln = p.lastName.trim() ? `<span class="ln">${esc(p.lastName.trim())}</span>` : '';
+    const name = fn || ln ? [fn, ln].filter(Boolean).join(' ') : '<span class="fn">Imię</span> <span class="ln">i nazwisko</span>';
     const photo = state.photo && state.showPhoto ? `<img class="photo" src="${state.photo}" alt="">` : '';
     const who = `<div class="who"><h1>${name}</h1>${p.title ? `<div class="role">${esc(p.title)}</div>` : ''}</div>`;
     const contactList = contacts();
@@ -665,7 +685,7 @@
 
   function applyCv(el, tplId) {
     el.className = `cv tpl-${tplId} layout-${tplById(tplId).layout} font-${state.font}`;
-    el.style.setProperty('--accent', state.accent);
+    el.style.setProperty('--accent', state.accent || tplById(tplId).accent);
     el.innerHTML = cvMarkup(tplId);
   }
 
@@ -679,8 +699,10 @@
   const PLACEHOLDER_PHOTO =
     'data:image/svg+xml,' +
     encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#d5dae2"/>' +
-        '<circle cx="50" cy="38" r="18" fill="#9aa3b2"/><path d="M14 100c2-22 17-34 36-34s34 12 36 34z" fill="#9aa3b2"/></svg>'
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#eef0f4"/><stop offset="1" stop-color="#d6dbe3"/></linearGradient></defs>' +
+        '<rect width="100" height="100" fill="url(#g)"/><circle cx="50" cy="40" r="17" fill="#b3bbc7"/>' +
+        '<path d="M16 100c2-21 16-33 34-33s32 12 34 33z" fill="#b3bbc7"/></svg>'
     );
 
   const filled = (v) => String(v ?? '').trim() !== '';
@@ -765,10 +787,17 @@
   function renderToolbar() {
     $('#btn-templates-name').textContent = tplById(state.template).name;
     $('#font').value = state.font;
-    $('#swatches').innerHTML = ACCENTS.map(
-      (c) =>
-        `<button type="button" class="swatch ${c === state.accent ? 'active' : ''}" style="--c:${c}" data-color="${c}" aria-label="Kolor ${c}"></button>`
-    ).join('');
+    const tplAccent = tplById(state.template).accent;
+    const custom = state.accent && !ACCENTS.some(([c]) => c === state.accent);
+    $('#swatches').innerHTML =
+      `<button type="button" class="swatch auto ${state.accent ? '' : 'active'}" style="--c:${tplAccent}" data-color="" title="Kolor szablonu" aria-label="Kolor szablonu"></button>` +
+      ACCENTS.map(
+        ([c, label]) =>
+          `<button type="button" class="swatch ${c === state.accent ? 'active' : ''}" style="--c:${c}" data-color="${c}" title="${label}" aria-label="Kolor ${label}"></button>`
+      ).join('') +
+      `<label class="swatch custom ${custom ? 'active' : ''}" style="--c:${custom ? state.accent : 'transparent'}" title="Własny kolor">
+        <input type="color" id="accent-custom" value="${state.accent || tplAccent}" aria-label="Własny kolor">
+      </label>`;
   }
 
   function renderAll() {
@@ -821,12 +850,22 @@
       save();
     });
     $('#swatches').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-color]');
+      const b = e.target.closest('button[data-color]');
       if (!b) return;
       state.accent = b.dataset.color;
       renderToolbar();
       renderPreview();
       save();
+    });
+    // custom colour: update the CV live while dragging, refresh the swatches when the picker closes
+    $('#swatches').addEventListener('input', (e) => {
+      if (e.target.id !== 'accent-custom') return;
+      state.accent = e.target.value;
+      renderPreview();
+      save();
+    });
+    $('#swatches').addEventListener('change', (e) => {
+      if (e.target.id === 'accent-custom') renderToolbar();
     });
 
     $('#btn-pdf').addEventListener('click', downloadPdf);
