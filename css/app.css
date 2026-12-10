@@ -441,6 +441,12 @@ textarea {
   font-size: 17px;
 }
 
+.gallery-head p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .gallery-grid {
   --thumb-scale: 0.25;
   display: grid;

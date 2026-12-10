@@ -655,6 +655,37 @@
 
   // ---------- template gallery ----------
 
+  const PLACEHOLDER_PHOTO =
+    'data:image/svg+xml,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#d5dae2"/>' +
+        '<circle cx="50" cy="38" r="18" fill="#9aa3b2"/><path d="M14 100c2-22 17-34 36-34s34 12 36 34z" fill="#9aa3b2"/></svg>'
+    );
+
+  const filled = (v) => String(v ?? '').trim() !== '';
+  const listFilled = (list) =>
+    list.some((it) => Object.entries(it).some(([k, v]) => k !== 'id' && typeof v === 'string' && filled(v)));
+
+  function galleryState() {
+    const sample = sampleState();
+    const r = state;
+    const pick = (key) => (listFilled(r[key]) ? r[key] : sample[key]);
+    const anyPersonal = Object.values(r.personal).some(filled);
+    return {
+      ...r,
+      personal: anyPersonal ? r.personal : sample.personal,
+      photo: r.photo || PLACEHOLDER_PHOTO,
+      showPhoto: r.photo ? r.showPhoto : true,
+      summary: filled(r.summary) ? r.summary : sample.summary,
+      experience: pick('experience'),
+      education: pick('education'),
+      skills: pick('skills'),
+      languages: pick('languages'),
+      courses: pick('courses'),
+      interests: filled(r.interests) ? r.interests : sample.interests,
+    };
+  }
+
   function openGallery() {
     const grid = $('#gallery-grid');
     grid.innerHTML = TEMPLATES.map(
@@ -664,7 +695,14 @@
         <div class="tpl-meta"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></div>
       </button>`
     ).join('');
-    grid.querySelectorAll('.tpl-card').forEach((card) => applyCv(card.querySelector('.cv'), card.dataset.tpl));
+    // thumbnails are rendered from the user's data, with sample content filling every empty section
+    const real = state;
+    state = galleryState();
+    try {
+      grid.querySelectorAll('.tpl-card').forEach((card) => applyCv(card.querySelector('.cv'), card.dataset.tpl));
+    } finally {
+      state = real;
+    }
     $('#gallery').showModal();
     grid.querySelector('.tpl-card.active')?.focus();
   }
