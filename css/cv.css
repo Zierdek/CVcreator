@@ -129,6 +129,27 @@
   margin-top: 0.5mm;
 }
 
+.entry .sub .org + .place::before {
+  content: ', ';
+}
+
+.traits li + li {
+  margin-top: 1mm;
+}
+
+/* in one-column layouts traits read as a comma-separated line */
+.layout-single .traits li {
+  display: inline;
+}
+
+.layout-single .traits li + li {
+  margin: 0;
+}
+
+.layout-single .traits li + li::before {
+  content: ', ';
+}
+
 .cv .desc {
   margin-top: 1.5mm;
 }
@@ -227,9 +248,22 @@
 /* ===================== Shared layouts ===================== */
 
 .layout-single .cv-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(45mm, 1fr));
-  gap: 0 9mm;
+  columns: 3;
+  column-gap: 8mm;
+  margin-top: 5.5mm;
+}
+
+.layout-single .cv-cols .cv-section {
+  margin: 0 0 4.5mm;
+  break-inside: avoid;
+}
+
+.tpl-minimal .cv-cols .cv-section {
+  margin: 0;
+}
+
+.tpl-ats .cv-cols .cv-section {
+  margin: 4.5mm 0 0;
 }
 
 .cv-top > .contacts {
@@ -400,6 +434,8 @@
 
 .tpl-minimal .cv-cols {
   display: block;
+  columns: auto;
+  margin-top: 0;
 }
 
 .tpl-minimal .cv-section {
@@ -407,7 +443,7 @@
   grid-template-columns: 38mm 1fr;
   gap: 6mm;
   margin-top: 0;
-  padding: 4mm 0;
+  padding: 3.3mm 0;
   border-top: 1px solid var(--rule);
 }
 
@@ -605,8 +641,8 @@
 }
 
 .tpl-elegant .photo {
-  width: 25mm;
-  height: 25mm;
+  width: 22mm;
+  height: 22mm;
 }
 
 .tpl-elegant h1 {
@@ -791,6 +827,212 @@
   font-size: 6.5pt;
 }
 
+/* ===================== 11. Geometryczny ===================== */
+
+.tpl-geo {
+  --coral: #f2705b;
+  --sun: #fdd36f;
+  --dash: #c4c8cf;
+  padding: 16mm 14mm 12mm;
+  background:
+    linear-gradient(135deg, var(--coral) 50%, transparent 50%) left top / 17mm 17mm no-repeat,
+    linear-gradient(225deg, var(--sun) 50%, transparent 50%) right top / 17mm 17mm no-repeat,
+    #fff;
+}
+
+.tpl-geo .cv-top {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 40mm 1fr;
+  align-items: center;
+  gap: 8mm;
+  min-height: 40mm;
+  padding-bottom: 7mm;
+}
+
+/* half-visible accent circle behind the photo, with a faint dot grid around it */
+.tpl-geo .cv-top::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -40mm;
+  width: 54mm;
+  height: 54mm;
+  margin-left: -27mm;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.tpl-geo .cv-top::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -12mm;
+  width: 76mm;
+  height: 40mm;
+  margin-left: -38mm;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, #fff) 0.35mm, transparent 0.45mm) 0 0 / 7mm 7mm;
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent);
+  mask: radial-gradient(closest-side, #000 55%, transparent);
+  z-index: 0;
+}
+
+.tpl-geo .cv-header {
+  display: contents;
+}
+
+.tpl-geo .who {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.tpl-geo .photo {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  width: 38mm;
+  height: 38mm;
+  margin: -6mm auto 0;
+}
+
+.tpl-geo h1 {
+  font-size: 22pt;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.tpl-geo .role {
+  margin-top: 1.5mm;
+  font-size: 12pt;
+  font-weight: 400;
+  color: #8a909c;
+}
+
+.tpl-geo .cv-top > .contacts {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2mm;
+  padding-left: 6mm;
+}
+
+.tpl-geo .cv-top > .contacts .ico {
+  display: none;
+}
+
+.tpl-geo .cv-top > .contacts li {
+  font-weight: 600;
+}
+
+.tpl-geo .cv-top > .contacts .c-location {
+  order: -1;
+  margin-bottom: 2mm;
+  font-weight: 400;
+}
+
+.tpl-geo .cv-split {
+  grid-template-columns: 64mm 1fr;
+  gap: 0 10mm;
+}
+
+.tpl-geo .cv-side {
+  order: -1;
+}
+
+.tpl-geo .cv-section {
+  margin-top: 0;
+  padding: 5mm 0 4mm;
+  border-top: 0.35mm dashed var(--dash);
+}
+
+.tpl-geo .cv-section h2 {
+  font-size: 14pt;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+  margin-bottom: 2.5mm;
+}
+
+.tpl-geo .entry {
+  display: flex;
+  flex-direction: column;
+}
+
+.tpl-geo .entry + .entry {
+  margin-top: 4mm;
+}
+
+.tpl-geo .entry-head {
+  display: contents;
+}
+
+.tpl-geo .entry h3 {
+  order: 1;
+  font-size: 9.8pt;
+  font-weight: 600;
+}
+
+.tpl-geo .entry .sub {
+  display: contents;
+}
+
+.tpl-geo .entry .sub .org {
+  order: 2;
+  margin-top: 1.5mm;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tpl-geo .entry .when {
+  order: 3;
+  font-size: 9.6pt;
+  color: #8a909c;
+}
+
+.tpl-geo .entry .sub .place {
+  order: 4;
+  color: #8a909c;
+}
+
+.tpl-geo .entry .sub .org + .place::before {
+  content: none;
+}
+
+.tpl-geo .entry .desc {
+  order: 5;
+  margin-top: 2.5mm;
+}
+
+.tpl-geo ul.desc li::before {
+  background: var(--ink-soft);
+}
+
+.tpl-geo .skills li + li,
+.tpl-geo .langs li + li {
+  margin-top: 2mm;
+}
+
+.tpl-geo .langs .lvl {
+  color: var(--ink);
+  font-size: 9.6pt;
+}
+
+.tpl-geo .traits li {
+  font-weight: 600;
+}
+
+.tpl-geo .traits li + li {
+  margin-top: 2mm;
+}
+
+.tpl-geo .gdpr {
+  border-top: none;
+  color: #6b7280;
+}
+
 /* ===================== 10. Prosty (ATS) ===================== */
 
 .tpl-ats {
@@ -828,7 +1070,7 @@
 }
 
 .tpl-ats .cv-section {
-  margin-top: 6mm;
+  margin-top: 4.5mm;
 }
 
 .tpl-ats .cv-section h2 {
@@ -840,6 +1082,8 @@
 
 .tpl-ats .cv-cols {
   display: block;
+  columns: auto;
+  margin-top: 0;
 }
 
 .tpl-ats .skills {

@@ -16,11 +16,12 @@
     { id: 'elegant', name: 'Elegancki', desc: 'Wyśrodkowany nagłówek, delikatne linie', layout: 'single' },
     { id: 'timeline', name: 'Oś czasu', desc: 'Doświadczenie na osi czasu', layout: 'single' },
     { id: 'compact', name: 'Kompaktowy', desc: 'Mniejsza czcionka, więcej treści na stronie', layout: 'split' },
+    { id: 'geo', name: 'Geometryczny', desc: 'Zdjęcie na tle koła, kolorowe narożniki', layout: 'split', summaryInSide: true },
     { id: 'ats', name: 'Prosty (ATS)', desc: 'Sam tekst, bez zdjęcia i grafik', layout: 'single' },
   ];
   const tplById = (id) => TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
 
-  const LANGUAGE_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'ojczysty'];
+  const LANGUAGE_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'podstawowy', 'komunikatywny', 'biegły', 'ojczysty'];
 
   const DEFAULT_GDPR =
     'Wyrażam zgodę na przetwarzanie moich danych osobowych dla potrzeb niezbędnych do realizacji ' +
@@ -122,6 +123,7 @@
     skills: [],
     languages: [],
     courses: [],
+    traits: '',
     interests: '',
     gdpr: { enabled: true, text: DEFAULT_GDPR },
   });
@@ -150,8 +152,7 @@
         location: 'Kraków', start: '2021-03', end: '', current: true,
         description:
           'Prowadzenie kampanii Google Ads i Meta Ads z miesięcznym budżetem 120 tys. zł\n' +
-          'Zwiększenie przychodu z kanałów płatnych o 38% r/r\n' +
-          'Koordynacja pracy trzyosobowego zespołu i agencji zewnętrznej',
+          'Zwiększenie przychodu z kanałów płatnych o 38% r/r',
       },
       {
         id: uid(), position: 'Specjalistka ds. social media', company: 'Agencja Kreatywna Studio',
@@ -172,7 +173,6 @@
       { id: uid(), name: 'Google Analytics 4', level: 4 },
       { id: uid(), name: 'Meta Ads', level: 4 },
       { id: uid(), name: 'Copywriting', level: 3 },
-      { id: uid(), name: 'Canva / Figma', level: 3 },
     ],
     languages: [
       { id: uid(), name: 'angielski', level: 'C1' },
@@ -181,6 +181,7 @@
     courses: [
       { id: uid(), name: 'Certyfikat Google Ads – sieć wyszukiwania', issuer: 'Google', date: '2023-05' },
     ],
+    traits: 'komunikatywność, sumienność, kreatywność',
     interests: 'fotografia, wspinaczka, podróże rowerowe',
   });
 
@@ -360,6 +361,12 @@
       });
     }).join('');
 
+    const traits = `<div class="grid">${fieldHtml(
+      { label: 'Cechy charakteru (oddziel przecinkami)', type: 'textarea', rows: 2 },
+      'traits',
+      state.traits
+    )}</div>`;
+
     const interests = `<div class="grid">${fieldHtml(
       { label: 'Zainteresowania (oddziel przecinkami)', type: 'textarea', rows: 2 },
       'interests',
@@ -376,6 +383,7 @@
       panel('Dane osobowe', personal, { key: 'personal', open: isOpen('personal', true) }) +
       panel('Podsumowanie zawodowe', summary, { key: 'summary', open: isOpen('summary', true) }) +
       lists +
+      panel('Cechy charakteru', traits, { key: 'traits', open: isOpen('traits', true) }) +
       panel('Zainteresowania', interests, { key: 'interests', open: isOpen('interests', true) }) +
       panel('Klauzula RODO', gdpr, { key: 'gdpr', open: isOpen('gdpr', false) });
 
@@ -501,7 +509,7 @@
     const p = state.personal;
     return ['email', 'phone', 'location', 'birthDate', 'linkedin', 'website']
       .filter((k) => p[k] && p[k].trim())
-      .map((k) => `<li><span class="ico">${ICONS[k]}</span><span>${esc(p[k])}</span></li>`)
+      .map((k) => `<li class="c-${k}"><span class="ico">${ICONS[k]}</span><span>${esc(p[k])}</span></li>`)
       .join('');
   }
 
@@ -525,7 +533,9 @@
   function experienceHtml() {
     return entries(state.experience, (it) => {
       if (!it.position && !it.company && !it.description) return '';
-      const sub = [it.company, it.location].filter(Boolean).map(esc).join(', ');
+      const sub =
+        (it.company ? `<span class="org">${esc(it.company)}</span>` : '') +
+        (it.location ? `<span class="place">${esc(it.location)}</span>` : '');
       return `<div class="entry">
         <div class="entry-head"><h3>${esc(it.position)}</h3><span class="when">${esc(period(it))}</span></div>
         ${sub ? `<div class="sub">${sub}</div>` : ''}
@@ -540,7 +550,7 @@
       const head = [it.field, it.degree].filter(Boolean).map(esc).join(', ');
       return `<div class="entry">
         <div class="entry-head"><h3>${head || esc(it.school)}</h3><span class="when">${esc(period(it))}</span></div>
-        ${head && it.school ? `<div class="sub">${esc(it.school)}</div>` : ''}
+        ${head && it.school ? `<div class="sub"><span class="org">${esc(it.school)}</span></div>` : ''}
         ${bullets(it.description)}
       </div>`;
     });
@@ -551,7 +561,7 @@
       if (!it.name) return '';
       return `<div class="entry small">
         <div class="entry-head"><h3>${esc(it.name)}</h3><span class="when">${esc(fmtMonth(it.date))}</span></div>
-        ${it.issuer ? `<div class="sub">${esc(it.issuer)}</div>` : ''}
+        ${it.issuer ? `<div class="sub"><span class="org">${esc(it.issuer)}</span></div>` : ''}
       </div>`;
     });
   }
@@ -580,6 +590,14 @@
       .join('')}</ul>`;
   }
 
+  function traitsHtml() {
+    const items = String(state.traits || '')
+      .split(/[,\n]/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+    return items.length ? `<ul class="traits">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
+  }
+
   function interestsHtml() {
     const t = state.interests.trim();
     return t ? `<p>${esc(t)}</p>` : '';
@@ -600,14 +618,17 @@
     const contactsUl = contactList ? `<ul class="contacts">${contactList}</ul>` : '';
     const gdpr = state.gdpr.enabled && state.gdpr.text.trim() ? `<footer class="gdpr">${esc(state.gdpr.text)}</footer>` : '';
 
+    const summary = sectionBlock(tpl.summaryInSide ? 'Profil osobisty' : 'Podsumowanie', summaryHtml(), 'summary');
     const main =
-      sectionBlock('Podsumowanie', summaryHtml(), 'summary') +
+      (tpl.summaryInSide ? '' : summary) +
       sectionBlock('Doświadczenie zawodowe', experienceHtml(), 'experience') +
       sectionBlock('Wykształcenie', educationHtml(), 'education') +
       sectionBlock('Kursy i certyfikaty', coursesHtml(), 'courses');
     const side =
+      (tpl.summaryInSide ? summary : '') +
       sectionBlock('Umiejętności', skillsHtml(), 'skills') +
       sectionBlock('Języki obce', languagesHtml(), 'languages') +
+      sectionBlock('Cechy charakteru', traitsHtml(), 'traits') +
       sectionBlock('Zainteresowania', interestsHtml(), 'interests');
 
     if (tpl.layout === 'sidebar') {
@@ -682,6 +703,7 @@
       skills: pick('skills'),
       languages: pick('languages'),
       courses: pick('courses'),
+      traits: filled(r.traits) ? r.traits : sample.traits,
       interests: filled(r.interests) ? r.interests : sample.interests,
     };
   }
