@@ -183,6 +183,8 @@
 }
 
 /* dates on a line of their own */
+.dates-above .title,
+.dates-above .when,
 .dates-under .head > .what,
 .dates-under .when {
   display: block;
@@ -986,34 +988,41 @@
   background-color: var(--accent);
 }
 
-/* ---------- Oś czasu: a line down the page, a ring at every section, a dot at every entry ---------- */
+/* ---------- Oś czasu: a line through the page, a ring at every section, a dot at every entry ---------- */
 
 .tpl-timeline {
-  --gut: 7mm; /* from the line to the text */
-  --photo-w: 24mm;
-  --photo-h: 29mm;
+  --pad: 8mm; /* from the line to the text on both sides */
+  --photo-w: 36mm;
+  --photo-h: 44mm;
 }
 
-.tpl-timeline .sec,
-.tpl-timeline .h2 {
-  position: relative;
-}
-
-.tpl-timeline .axis {
-  top: calc(-1 * var(--up));
+.tpl-timeline .bg-axis {
+  top: 0;
   bottom: 0;
-  left: calc(-1 * var(--gut) - 0.3mm);
+  left: calc(var(--mx) - var(--pad) - 0.3mm);
   width: 0.6mm;
   background-color: var(--pale);
 }
 
-.tpl-timeline .starts .axis {
-  top: 2.5mm;
+.tpl-timeline.side-left .bg-axis {
+  left: calc(var(--mx) + var(--side) + var(--pad) - 0.3mm);
+}
+
+.tpl-timeline.side-left .side {
+  text-align: right;
+}
+
+.tpl-timeline.side-left .photo {
+  margin-left: auto;
+}
+
+.tpl-timeline .main .u {
+  position: relative;
 }
 
 .tpl-timeline .dot {
   top: calc(0.5em * var(--lead) - 1.6mm);
-  left: calc(-1 * (var(--gut) + var(--si, 0mm) + var(--ii, 0mm)) - 1.6mm);
+  left: calc(-1 * (var(--pad) + var(--si, 0mm) + var(--ii, 0mm)) - 1.6mm);
   width: 3.2mm;
   height: 3.2mm;
   border: 0.6mm solid #fff;
@@ -1022,12 +1031,16 @@
 }
 
 .tpl-timeline .h2 .dot {
-  top: calc(0.625em - 2.3mm);
-  left: calc(-1 * (var(--gut) + var(--si, 0mm)) - 2.3mm);
-  width: 4.6mm;
-  height: 4.6mm;
-  border: 1.1mm solid var(--accent);
+  top: calc(0.625em - 2.1mm);
+  left: calc(-1 * (var(--pad) + var(--si, 0mm)) - 2.1mm);
+  width: 4.2mm;
+  height: 4.2mm;
+  border: 1mm solid var(--accent);
   background-color: #fff;
+}
+
+.tpl-timeline .side .dot {
+  display: none;
 }
 
 .tpl-timeline .ghost .dot {
@@ -1041,9 +1054,11 @@
 }
 
 .tpl-timeline .when {
-  right: calc(100% + var(--gut) + var(--si, 0mm) + var(--ii, 0mm) + 4mm);
-  left: auto;
-  text-align: right;
+  color: var(--ink);
+}
+
+.tpl-timeline .ghost .when {
+  color: inherit;
 }
 
 .tpl-timeline h1 {
@@ -1056,36 +1071,14 @@
   font-size: 1.3em;
 }
 
+.tpl-timeline .side h2 {
+  font-size: 1.15em;
+}
+
 .tpl-timeline .role {
-  --role-gap: 1.2mm;
+  --role-gap: 1.4mm;
   margin-top: var(--role-gap);
-  font-size: 1.25em;
-}
-
-.tpl-timeline .contact {
-  --contact-gap: 3mm;
-  margin-top: var(--contact-gap);
-}
-
-.tpl-timeline .contact .ci {
-  margin-right: 1.6em;
-}
-
-.tpl-timeline .photo-box {
-  position: absolute;
-  top: 0;
-}
-
-.tpl-timeline .photo-left .photo-box {
-  left: calc(-1 * (var(--gut) + 4mm + var(--photo-w)));
-}
-
-.tpl-timeline .photo-right .photo-box {
-  right: 0;
-}
-
-.tpl-timeline .photo-right .who {
-  padding-right: calc(var(--photo-w) + 6mm);
+  font-size: 1.3em;
 }
 
 /* ---------- Ikony: icons in a column of their own, contact details in a coloured strip ---------- */

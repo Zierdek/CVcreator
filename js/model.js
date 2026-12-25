@@ -25,12 +25,12 @@ const TRAITS = {
   monogram: false, // the initials, large, next to the name
   heading: 'above', // section headings 'above' the text, or 'beside' it in a column of their own
   rules: '', // a thin line 'above' every section, 'under' every heading or 'between' two columns
-  axis: false, // a line down the page with a dot at every entry
+  axis: false, // a line down every page, left of the main column, with a dot at every entry
   fill: {}, // coloured areas: { page, side, head, contact, heading }, each 'accent', 'tint' or 'wash' (js/color.js)
   gdpr: 'page', // the RODO clause runs across the 'page' or stays in the 'main' column
   entry: 'stacked', // title and company on separate lines ('stacked'), on one ('line'), or title left and the rest right ('split')
   first: 'title', // what an entry starts with: the 'title' or the company or school ('org')
-  dates: 'right', // 'right' edge, in the left 'margin', or 'under' the title
+  dates: 'right', // 'right' edge, in the left 'margin', 'above' the title or 'under' it
   dateCol: 0, // width of that margin, in text sizes
   bullet: '–',
   styles: {}, // bold, italic, capitals where they differ from the usual: { name: { b: false }, org: { i: true } }
@@ -108,9 +108,10 @@ export const TEMPLATES = [
     font: 'opensans', d: { mx: 15, my: 14, size: 10, lead: 1.3, gap: 5.2, sideW: 52 },
   },
   {
-    id: 'timeline', name: 'Oś czasu', desc: 'Pionowa linia z punktem przy każdym wpisie, daty z lewej',
-    group: 'graphic', color: '#2f5f9e', axis: true, dates: 'margin', dateCol: 11.6, gaps: { entry: 0.66, below: 1 },
-    font: 'fira', d: { mx: 17, my: 13, size: 10, lead: 1.28, gap: 4.2 },
+    id: 'timeline', name: 'Oś czasu', desc: 'Linia przez całą stronę z punktem przy każdym wpisie, daty nad stanowiskiem',
+    group: 'graphic', color: '#2f5f9e', cols: 2, side: 'left', axis: true, contact: 'section', photo: 'column', gdpr: 'main',
+    dates: 'above', gaps: { entry: 0.7, below: 1, line: 0.7, desc: 0.7, bullet: 0.4 },
+    font: 'fira', d: { mx: 13, my: 13, size: 10, lead: 1.26, gap: 4.2, sideW: 47 },
   },
   {
     id: 'icons', name: 'Ikony', desc: 'Ikona przy każdej sekcji i przy danych kontaktowych',

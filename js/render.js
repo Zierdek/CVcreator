@@ -399,7 +399,7 @@ class Builder {
       return tagged(h('div', 'u head', line, when, dot), 'P');
     }
     const sub = where.length ? h('div', 'sub', where) : null;
-    if (tpl.dates === 'margin') return tagged(h('div', 'u head', when, t, sub, dot), 'P');
+    if (tpl.dates === 'margin' || tpl.dates === 'above') return tagged(h('div', 'u head', when, t, sub, dot), 'P');
     return tagged(h('div', 'u head', h('div', 'what', t || h('span', '', ''), when), sub, dot), 'P');
   }
 
@@ -470,13 +470,6 @@ function group(builder, units, into, atPageTop) {
       sec = u.sec; item = null; itemEl = null; ul = null; secEl = null;
       if (sec) {
         secEl = builder.block(`s.${sec.id}`, h('section', `sec${u.beside === 'sec' || u.right === 'sec' ? ' beside' : ''}`));
-        if (tpl.axis) {
-          // the line reaches up to the section above it
-          const above = into.querySelector('.sec');
-          secEl.append(deco('axis'));
-          secEl.style.setProperty('--up', `${above ? gap : 0}mm`);
-          if (!above && u.kind === 'h2') secEl.classList.add('starts');
-        }
         give(secEl);
         if (tpl.rules === 'above') secEl.append(deco('rule'));
         into.append(secEl);
@@ -664,7 +657,7 @@ function cvRoot(state) {
   const tpl = tplOf(state);
   const { design } = state;
   // the traits are classes too, so templates can share their CSS
-  const el = h('div', `cv tpl-${tpl.id} cols-${tpl.cols} side-${sideOf(state)} head-${tpl.head} entry-${tpl.entry} dates-${tpl.dates} heading-${tpl.heading} gdpr-${tpl.gdpr} rules-${tpl.rules || 'none'}${['over', 'axis', 'icons'].map((k) => (tpl[k] ? ` ${k}` : '')).join('')}`);
+  const el = h('div', `cv tpl-${tpl.id} cols-${tpl.cols} side-${sideOf(state)} head-${tpl.head} entry-${tpl.entry} dates-${tpl.dates} heading-${tpl.heading} gdpr-${tpl.gdpr} rules-${tpl.rules || 'none'}${['over', 'icons'].map((k) => (tpl[k] ? ` ${k}` : '')).join('')}`);
   const { body, head } = fontsOf(state);
   const css = {
     '--f': fontStack(body),
@@ -697,7 +690,8 @@ function sheet(tpl, top = null, page = 0) {
   const body = h('div', `body${fill.page ? ` on-${fill.page}` : ''}`, top && h('div', 'top', top), main, side);
   // coloured areas go under the text, on every page
   const under = [fill.page && deco(`bg-page fill-${fill.page}`), fill.side && deco(`bg-side fill-${fill.side}`),
-    page > 0 && fill.head && deco(`bg-top fill-${fill.head}`)]; // what is left of a coloured header on the next pages
+    page > 0 && fill.head && deco(`bg-top fill-${fill.head}`), // what is left of a coloured header on the next pages
+    tpl.axis && deco('bg-axis')];
   return { el: h('div', 'sheet', under.filter(Boolean), body), body, main, side };
 }
 

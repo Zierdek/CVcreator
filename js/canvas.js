@@ -531,19 +531,20 @@ function showSelection() {
   gripS.hidden = true;
   gripI.hidden = true;
   const lineH = 16;
+  const away = (x) => (tplOf(st).axis && x.closest('.main') ? 21 : 26); // between the line and the text
   if (secEl) {
     const first = blockAt(secEl.dataset.block);
     const r = inCanvas((first.querySelector('.h2') || first).getBoundingClientRect());
-    const mark = first.querySelector('.h2 .dot, .h2 .badge'); // the grip goes left of an icon
+    const mark = first.querySelector('.h2 .badge'); // the grip goes left of an icon
     const left = mark ? inCanvas(mark.getBoundingClientRect()).left : r.left;
-    place(gripS, left - 26, r.top + r.height / 2 - lineH / 2 - 3);
+    place(gripS, left - away(first), r.top + r.height / 2 - lineH / 2 - 3);
     gripS.dataset.id = secEl.dataset.block;
   }
   if (itemEl && itemEl.closest('.sec')?.querySelectorAll('[data-block^="i."]').length > 1) {
     const first = blockAt(itemEl.dataset.block);
     const r = inCanvas(first.getBoundingClientRect());
     const dates = first.classList.contains('line-item') ? 0 : tplOf(st).dateCol * layoutValue(st, 'size') * (96 / 72) * scale;
-    place(gripI, r.left - 26 - dates, r.top - 1);
+    place(gripI, r.left - away(first) - dates, r.top - 1);
     gripI.dataset.id = itemEl.dataset.block;
   }
 
@@ -571,7 +572,9 @@ function showDividers(st) {
     dividers.push(d);
   }
   const w = layoutValue(st, 'sideW');
+  const drawn = tplOf(st).axis && sideOf(st) === 'left'; // the template has a line in the same place
   sheets.forEach((s, i) => {
+    dividers[i].classList.toggle('quiet', drawn);
     const a = s.querySelector('.main').getBoundingClientRect();
     const b = s.querySelector('.side').getBoundingClientRect();
     const mid = a.left < b.left ? (a.right + b.left) / 2 : (b.right + a.left) / 2;
