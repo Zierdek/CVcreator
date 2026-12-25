@@ -5,6 +5,8 @@
  * Decoration is read from the page as well, so a template needs no code here. Drawn are:
  * background-color, border (solid), border-radius, and icons made of <path>, <circle> and <rect>.
  * Not drawn: gradients, shadows, see-through colours, ::before and ::after, z-index, transforms.
+ * Letters inside a .deco element (a monogram) are a picture: they come last in the file and are
+ * not read out as text.
  */
 
 import { Ttf } from './ttf.js';
@@ -105,6 +107,7 @@ function readRuns(sheet) {
     const style = styleOf(parent, cache);
     const clip = parent.closest('.clip');
     const window_ = clip && clip.getBoundingClientRect();
+    const picture = !!parent.closest('.deco');
     const block = parent.closest('[data-tag]');
     let run = null;
     let i = 0;
@@ -120,14 +123,14 @@ function readRuns(sheet) {
       const x = r.left - origin.left;
       const y = r.top - origin.top + style.base;
       if (!run || Math.abs(run.y - y) > 1) {
-        run = { block, style, y, chars: [] };
+        run = { block, picture, style, y, chars: [] };
         runs.push(run);
       }
       const shown = style.upper ? ch.toLocaleUpperCase('pl') : ch;
       run.chars.push({ ch: [...shown].length === 1 ? shown : ch, x, end: x + r.width });
     }
   }
-  return runs;
+  return [...runs.filter((r) => !r.picture), ...runs.filter((r) => r.picture)];
 }
 
 /* ---------- shapes ---------- */
@@ -412,13 +415,15 @@ export async function makePdf(sheets, { title }) {
 
     // Shapes and photos first, in page order; all text goes on top of them.
     const at = (x, y) => `${num(x * PT)} ${num(H - y * PT)}`;
+    const artifact = () => {
+      if (open === 'artifact') return;
+      if (open) ops += 'EMC\n';
+      ops += '/Artifact BMC\n'; // screen readers skip it
+      open = 'artifact';
+    };
     const decorate = (more) => {
       if (!more) return;
-      if (open !== 'artifact') {
-        if (open) ops += 'EMC\n';
-        ops += '/Artifact BMC\n'; // screen readers skip it
-        open = 'artifact';
-      }
+      artifact();
       ops += more;
     };
     for (const el of sheet.querySelectorAll('*')) {
@@ -445,7 +450,8 @@ export async function makePdf(sheets, { title }) {
 
     for (const run of readRuns(sheet)) {
       const { style } = run;
-      begin(run.block || sheet, run.block ? run.block.dataset.tag : 'P');
+      if (run.picture) artifact();
+      else begin(run.block || sheet, run.block ? run.block.dataset.tag : 'P');
       // split where the font changes (equal-width figures in dates)
       const parts = [];
       for (const c of run.chars) {

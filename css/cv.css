@@ -182,6 +182,13 @@
   display: block;
 }
 
+/* dates on a line of their own */
+.dates-under .head > .what,
+.dates-under .when {
+  display: block;
+  min-width: 0;
+}
+
 /* two columns; the side one is too narrow for a title and a date next to each other */
 .cols-2 .body {
   display: grid;
@@ -218,13 +225,15 @@
 }
 
 /* headings in a column of their own; --label is its width */
-.heading-beside .sec {
+.cv .beside,
+.cv .split {
   display: grid;
   grid-template-columns: var(--label) minmax(0, 1fr);
   align-items: start;
 }
 
-.heading-beside .sec-body {
+.cv .sec-body,
+.cv .item-body {
   display: flex;
   flex-direction: column;
   grid-column: 2;
@@ -330,8 +339,22 @@
 /* decoration never gets in the way of clicking or selecting text */
 .cv .deco {
   position: absolute;
+  font-style: normal;
   pointer-events: none;
   user-select: none;
+}
+
+.cv .icon {
+  display: block;
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
 .bg-page {
@@ -350,6 +373,13 @@
   left: 0;
 }
 
+.bg-top {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4mm;
+}
+
 .cv .rule {
   top: 0;
   right: 0;
@@ -366,6 +396,23 @@
 .rules-under .h2 .rule {
   top: auto;
   bottom: 0;
+}
+
+.rules-between .main {
+  position: relative;
+}
+
+.cv .between {
+  right: calc(-1 * var(--pad));
+  bottom: 0;
+  left: auto;
+  width: 0.27mm;
+  height: auto;
+}
+
+.side-left .between {
+  right: auto;
+  left: calc(-1 * var(--pad));
 }
 
 /* ---------- Klasyczny: one column, serif, centred name ---------- */
@@ -670,6 +717,10 @@
 
 .cv .ghost .ci-label {
   color: inherit;
+}
+
+.cv .ghost .badge {
+  background-color: var(--ghost, #a0a0a0);
 }
 
 .cv .f:empty::before {

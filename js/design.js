@@ -2,7 +2,7 @@
 
 import * as store from './store.js';
 import {
-  TEMPLATES, FONTS, ACCENTS, RANGES, TEXT_STYLES, fontById, tplOf, sideOf, photoSideOf, layoutOf, layoutValue, resetLayout, fontStack,
+  TEMPLATES, FONTS, ACCENTS, RANGES, TEXT_STYLES, fontById, tplOf, sideOf, photoSideOf, photoMoves, layoutOf, layoutValue, resetLayout, fontStack,
 } from './model.js';
 import { layoutCv, MM } from './render.js';
 import { h } from './form.js';
@@ -126,15 +126,15 @@ export function render() {
     group('Szablon', templates()),
     group('Krój pisma',
       fontSelect('Tekst', 'font', `Domyślny (${fontById(tpl.font).name})`),
-      fontSelect('Nazwisko i nagłówki', 'headFont', 'Taki sam jak tekst'),
+      fontSelect('Nazwisko i nagłówki', 'headFont', tpl.headFont ? `Domyślny (${fontById(tpl.headFont).name})` : 'Taki sam jak tekst'),
       textStyles()),
     group(colorLabel(tpl), accents(tpl)),
     group('Odstępy',
       ['size', 'lead', 'gap', 'mx', 'my'].map(slider),
       h('button', { type: 'button', id: 'fit-design' }, 'Zmieść na mniejszej liczbie stron')),
     group('Rozmieszczenie',
-      tpl.cols === 2 && [slider('sideW'), choice('Wąska kolumna', [['left', 'z lewej'], ['right', 'z prawej']], sideOf(st), (v) => store.change((s) => { s.design.side = v; }))],
-      st.photo && tpl.photo !== 'column' && choice('Zdjęcie', [['left', 'z lewej'], ['right', 'z prawej']], photoSideOf(st),
+      tpl.cols === 2 && !tpl.equal && [slider('sideW'), choice('Wąska kolumna', [['left', 'z lewej'], ['right', 'z prawej']], sideOf(st), (v) => store.change((s) => { s.design.side = v; }))],
+      st.photo && photoMoves(tpl) && choice('Zdjęcie', [['left', 'z lewej'], ['right', 'z prawej']], photoSideOf(st),
         (v) => store.change((s) => { s.design.photoSide = v; })),
       h('p', { className: 'note' }, 'Sekcje i wpisy przeciągniesz w podglądzie za uchwyt na marginesie. Zaznaczony element przesuwają strzałki, a Alt + strzałki zmieniają kolejność.'),
       h('button', {

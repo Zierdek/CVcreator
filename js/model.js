@@ -13,21 +13,28 @@ const TRAITS = {
   group: 'simple', // 'simple' (text and thin lines) or 'graphic' (colour, backgrounds, icons)
   color: '', // the accent of a graphic template until the user picks another; '' = black
   cols: 1, // 1, or 2 for a main and a side column
+  equal: false, // two columns of the same width
+  place: {}, // sections that start in another column than usual: { education: 'side' }
   side: 'right', // where the side column is
   over: false, // two columns: the header stands above both of them
   contact: 'head', // contact details in the 'head', or a section of their own: 'section' (a list) or 'line'
   labels: false, // contact details with their names above them
-  photo: 'left', // side of the header it stands on ('left', 'right'), or 'column': top of the side column
+  icons: false, // an icon next to every heading and contact detail (js/icons.js)
+  photo: 'left', // side of the header it stands on ('left', 'right'); 'center'; or 'column': top of the side column
   head: 'stack', // contact under the name ('stack') or next to it ('row')
+  monogram: false, // the initials, large, next to the name
   heading: 'above', // section headings 'above' the text, or 'beside' it in a column of their own
-  rules: '', // a thin line 'above' every section or 'under' every heading
-  fill: {}, // coloured areas: { page, side, head }, each 'accent', 'tint' or 'wash' (js/color.js)
+  rules: '', // a thin line 'above' every section, 'under' every heading or 'between' two columns
+  axis: false, // a line down the page with a dot at every entry
+  fill: {}, // coloured areas: { page, side, head, contact, heading }, each 'accent', 'tint' or 'wash' (js/color.js)
   gdpr: 'page', // the RODO clause runs across the 'page' or stays in the 'main' column
-  entry: 'stacked', // title and company on separate lines ('stacked') or on one ('line')
-  dates: 'right', // 'right' edge, or in the left 'margin'
+  entry: 'stacked', // title and company on separate lines ('stacked'), on one ('line'), or title left and the rest right ('split')
+  first: 'title', // what an entry starts with: the 'title' or the company or school ('org')
+  dates: 'right', // 'right' edge, in the left 'margin', or 'under' the title
   dateCol: 0, // width of that margin, in text sizes
   bullet: '–',
   styles: {}, // bold, italic, capitals where they differ from the usual: { name: { b: false }, org: { i: true } }
+  headFont: '', // typeface of the name and headings, when it is not the same as the text
   lists: '', // 'inline': skills run on in one line unless the user says otherwise
   minLead: 1.2, // how far "fit on one page" may tighten the lines
   // mm: under a heading, between list lines, above a description, between bullets;
@@ -150,6 +157,7 @@ export const KINDS = {
   },
   courses: {
     type: 'entries', title: 'Kursy i certyfikaty', col: 'main', add: 'Dodaj kurs', blank: 'Nowy kurs',
+    named: true, // known by its name, so templates that start with the company or school start with the name here
     fields: [
       { k: 'name', label: 'Nazwa', role: 'title' },
       { k: 'issuer', label: 'Organizator', role: 'org' },
@@ -241,7 +249,7 @@ export const emptyState = () => ({
   sections: DEFAULT_ORDER.map((k) => newSection(k)),
   gdpr: { enabled: true, text: DEFAULT_GDPR },
   design: defaultDesign(),
-  layout: {}, // per template: { mx, my, size, lead, gap, sideW, blocks: { blockId: { align, before, indent } } }
+  layout: {}, // per template: { mx, my, size, lead, gap, sideW, blocks: { blockId: { align, before, indent } }, cols: { sectionId: 'side' } }
 });
 
 /* ---------- reading values ---------- */
@@ -265,16 +273,29 @@ export const layoutValue = (state, key) => {
 export const blockStyle = (state, id) => state.layout[state.template]?.blocks?.[id] || {};
 
 export const accentOf = (state) => state.design.accent || tplOf(state).color || '#000000';
-export const sideOf = (state) => state.design.side || tplOf(state).side;
-export const photoSideOf = (state) => state.design.photoSide || tplOf(state).photo;
+export const sideOf = (state) => (!tplOf(state).equal && state.design.side) || tplOf(state).side;
+export const photoMoves = (tpl) => tpl.photo === 'left' || tpl.photo === 'right';
+export const photoSideOf = (state) => (photoMoves(tplOf(state)) && state.design.photoSide) || tplOf(state).photo;
 export function fontsOf(state) {
   const body = fontById(state.design.font) || fontById(tplOf(state).font);
-  return { body, head: fontById(state.design.headFont) || body };
+  return { body, head: fontById(state.design.headFont) || fontById(tplOf(state).headFont) || body };
 }
 
 // Contact details are a section of their own only in some templates.
 export const isDrawn = (state, s) => s.kind !== 'contact' || tplOf(state).contact !== 'head';
-export const columnOf = (state, s) => (tplOf(state).cols === 2 ? s.col : 'main');
+
+// The column a section stands in. Where a template has its own idea of it (place), a move is
+// remembered for that template only, so the others keep their columns.
+export function columnOf(state, s) {
+  const tpl = tplOf(state);
+  if (tpl.cols !== 2) return 'main';
+  return tpl.place[s.kind] ? state.layout[tpl.id]?.cols?.[s.id] || tpl.place[s.kind] : s.col;
+}
+export function setColumn(state, s, col) {
+  if (!tplOf(state).place[s.kind]) { s.col = col; return; }
+  const own = layoutOf(state);
+  own.cols = { ...own.cols, [s.id]: col };
+}
 
 export const findSection = (state, id) => state.sections.find((s) => s.id === id);
 export function findItem(state, id) {
@@ -376,7 +397,7 @@ export function moveSection(state, id, toIndex, col) {
   const from = state.sections.findIndex((s) => s.id === id);
   if (from < 0) return;
   const [s] = state.sections.splice(from, 1);
-  if (col) s.col = col;
+  if (col) setColumn(state, s, col);
   state.sections.splice(toIndex > from ? toIndex - 1 : toIndex, 0, s);
 }
 

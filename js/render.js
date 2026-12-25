@@ -2,12 +2,13 @@
 // made here, so they always break in the same places.
 
 import {
-  KINDS, CONTACT_KEYS, TEXT_STYLES, PERSONAL_FIELDS, tplOf, fontsOf, accentOf, fontStack, layoutValue, blockStyle, sideOf, photoSideOf, isDrawn, columnOf,
-  filled, itemBlank, sectionBlank, formatDate, splitLines,
+  KINDS, CONTACT_KEYS, TEXT_STYLES, PERSONAL_FIELDS, tplOf, fontsOf, accentOf, fontStack, layoutValue, blockStyle, sideOf, photoSideOf,
+  isDrawn, columnOf, filled, itemBlank, sectionBlank, formatDate, splitLines,
 } from './model.js';
 import { SAMPLE } from './sample.js';
 import { typo, NO_BREAK } from './typo.js';
 import { palette } from './color.js';
+import { icon } from './icons.js';
 
 export const MM = 96 / 25.4; // CSS pixels in a millimetre
 const PAGE_H = 297;
@@ -160,14 +161,25 @@ class Builder {
       }
       const label = labels ? h('span', 'ci-label', PERSONAL_FIELDS.find((f) => f.k === k).label)
         : k === 'birthDate' && /^\d/.test(value) ? 'ur.\u00a0' : null;
-      return h('span', 'ci', label, el);
+      return h('span', 'ci', this.tpl.icons && icon(k), label, el);
     }).filter(Boolean);
   }
 
   contactLine() {
     const items = this.contactItems();
     if (!items.length) return null;
-    return this.space('contact', this.block('contact', tagged(h('p', 'contact', join(items, ' ')), 'P')));
+    const { contact } = this.tpl.fill;
+    return this.space('contact', this.block('contact', tagged(h('p', `contact${filledWith(contact)}`, join(items, ' ')), 'P')));
+  }
+
+  // The initials, as a picture: the name is right next to them.
+  monogram() {
+    const { firstName, lastName } = this.samples && this.personalBlank() ? SAMPLE.personal : this.state.personal;
+    const letters = [firstName, lastName].map((n) => [...String(n ?? '').trim()][0] || '').join('');
+    if (!letters) return null;
+    const el = deco(`monogram${this.mode === 'edit' && this.personalBlank() ? ' g' : ''}`);
+    el.append(letters.toLocaleUpperCase('pl'));
+    return el;
   }
 
   photo() {
@@ -194,6 +206,7 @@ class Builder {
     const contact = tpl.contact === 'head' ? this.contactLine() : null;
     const el = tpl.head === 'row' ? h('header', 'cv-head', photo, h('div', 'who', text), contact)
       : h('header', 'cv-head', photo, h('div', 'who', text, contact));
+    if (tpl.monogram) el.append(this.monogram() || '');
     if (photo) el.classList.add('has-photo', `photo-${photoSideOf(this.state)}`);
     if (!el.childElementCount || !el.textContent.trim() && !photo && this.mode !== 'edit') return null;
     return el;
@@ -234,9 +247,12 @@ class Builder {
       ? this.field(`s.${s.id}.title`, s.title, { ph: 'Nagłówek sekcji', show: this.ui.fill === s.id })
       : this.field('', s.title);
     if (title) {
-      const el = tagged(h('h2', 'u h2', title, this.tpl.rules === 'under' && deco('rule')), 'H2');
-      const beside = this.tpl.heading === 'beside';
+      const { tpl } = this;
+      const el = tagged(h('h2', `u h2${filledWith(tpl.fill.heading)}`, title,
+        tpl.rules === 'under' && deco('rule'), tpl.axis && deco('dot'), tpl.icons && badge(s.kind)), 'H2');
+      const beside = tpl.heading === 'beside' && !(tpl.entry === 'split' && type === 'entries') && 'sec';
       units.push({ el, key: `h:${s.id}`, sec: s, kind: 'h2', keep: true, gap: gaps.section, beside });
+      if (beside) body.forEach((u) => { u.right = 'sec'; });
       body[0].gap = beside ? 0 : gaps.below;
     } else {
       body[0].gap = gaps.section;
@@ -311,9 +327,13 @@ class Builder {
       const place = by('place').map((f) => cell(f)).filter(Boolean);
       const when = this.when(s, it, by, ghost, missing);
       const first = units.length;
+      const split = this.tpl.entry === 'split';
+      const sub = split && (org.length || place.length) ? tagged(h('p', 'u sub', this.where(org, place)), 'P') : null;
       units.push({
-        el: this.entryHead(title, org, place, when), key: `e:${it.id || first}`, sec: s, item: ghost ? null : it, kind: 'head', gap: gaps.entry, start: true,
+        el: split ? this.splitHead(title, when) : this.entryHead(title, org, place, when, def.named),
+        key: `e:${it.id || first}`, sec: s, item: ghost ? null : it, kind: 'head', gap: gaps.entry, start: true, beside: split && 'item', keep: !!sub,
       });
+      if (sub) units.push({ el: sub, key: `o:${it.id || first}`, sec: s, item: ghost ? null : it, kind: 'sub', gap: 0, right: 'item' });
 
       const desc = by('desc')[0];
       const lines = desc ? splitLines(it[desc.k]) : [];
@@ -333,9 +353,10 @@ class Builder {
         n,
         of: drawn.length,
         ul: bullets,
-        gap: n ? gaps.bullet : gaps.desc,
+        right: split && 'item',
+        gap: n ? gaps.bullet : split && !sub ? 0 : gaps.desc,
       }));
-      if (drawn.length) units[first].keep = true;
+      if (drawn.length) units.slice(first, first + (sub ? 2 : 1)).forEach((u) => { u.keep = true; });
       if (!ghost) units[first].extra = blockStyle(this.state, `i.${it.id}`).before || 0;
       for (let k = first; k < units.length; k += 1) units[k].group = `${s.id}:${it.id || first}`;
     });
@@ -353,16 +374,33 @@ class Builder {
     return h('span', 'when', from, from && to ? '\u00a0– ' : null, to);
   }
 
-  entryHead(title, org, place, when) {
-    const t = title.length ? h('h3', 'title', title) : null;
-    const where = [...org.map((o) => h('span', 'org', o)), ...place];
-    if (this.tpl.entry === 'line') {
-      const line = h('div', 'what', t, t && where.length ? ', ' : null, join(where, ', '));
-      return tagged(h('div', 'u head', line, when), 'P');
+  where(org, place) {
+    return join([...org.map((o) => h('span', 'org', o)), ...place], ', ');
+  }
+
+  // title and dates of an entry whose other half stands to the right of them
+  splitHead(title, when) {
+    return tagged(h('div', 'u head', title.length ? h('h3', 'title', title) : null, when), 'P');
+  }
+
+  entryHead(title, org, place, when, named) {
+    const { tpl } = this;
+    if (tpl.first === 'org') {
+      // the first line has the style of companies and the second that of job titles, whatever stands there
+      const both = [this.where(org, place), title];
+      const [a, b] = named || !both[0].length ? [h('span', 'org', title), join([...org, ...place], ', ')] : both;
+      return tagged(h('div', 'u head', h('div', 'what', h('div', 'sub', a), when), b.length ? h('h3', 'title then', b) : null), 'P');
     }
-    const sub = where.length ? h('div', 'sub', join(where, ', ')) : null;
-    if (this.tpl.dates === 'margin') return tagged(h('div', 'u head', when, t, sub), 'P');
-    return tagged(h('div', 'u head', h('div', 'what', t || h('span', '', ''), when), sub), 'P');
+    const t = title.length ? h('h3', 'title', title) : null;
+    const where = this.where(org, place);
+    const dot = tpl.axis && deco('dot');
+    if (tpl.entry === 'line') {
+      const line = h('div', 'what', t, t && where.length ? ', ' : null, where);
+      return tagged(h('div', 'u head', line, when, dot), 'P');
+    }
+    const sub = where.length ? h('div', 'sub', where) : null;
+    if (tpl.dates === 'margin') return tagged(h('div', 'u head', when, t, sub, dot), 'P');
+    return tagged(h('div', 'u head', h('div', 'what', t || h('span', '', ''), when), sub, dot), 'P');
   }
 
   flows() {
@@ -377,7 +415,10 @@ class Builder {
     }
     const side = this.tpl.cols === 2 ? flow('side') : [];
     const photo = this.tpl.photo === 'column' && this.photo();
-    if (photo) side.unshift({ el: h('div', 'u', photo), key: 'photo', kind: 'header', keep: true, gap: 0 });
+    if (photo) {
+      side.unshift({ el: h('div', 'u', photo), key: 'photo', kind: 'header', keep: true, gap: 0 });
+      if (head) head.classList.add('photo-below');
+    }
     return { top: this.tpl.over ? head : null, main, side };
   }
 
@@ -399,6 +440,8 @@ function tagged(el, tag) {
   el.dataset.tag = tag;
   return el;
 }
+
+const filledWith = (color) => (color ? ` fill-${color} on-${color}` : '');
 
 function join(parts, sep) {
   return parts.flatMap((p, i) => (i ? [sep, p] : [p]));
@@ -426,25 +469,39 @@ function group(builder, units, into, atPageTop) {
     if (u.sec !== sec) {
       sec = u.sec; item = null; itemEl = null; ul = null; secEl = null;
       if (sec) {
-        secEl = builder.block(`s.${sec.id}`, h('section', 'sec'));
+        secEl = builder.block(`s.${sec.id}`, h('section', `sec${u.beside === 'sec' || u.right === 'sec' ? ' beside' : ''}`));
+        if (tpl.axis) {
+          // the line reaches up to the section above it
+          const above = into.querySelector('.sec');
+          secEl.append(deco('axis'));
+          secEl.style.setProperty('--up', `${above ? gap : 0}mm`);
+          if (!above && u.kind === 'h2') secEl.classList.add('starts');
+        }
         give(secEl);
         if (tpl.rules === 'above') secEl.append(deco('rule'));
         into.append(secEl);
       }
     }
     let parent = secEl || into;
-    if (secEl && tpl.heading === 'beside' && u.kind !== 'h2') {
+    if (u.right === 'sec') {
       parent = secEl.querySelector('.sec-body') || h('div', 'sec-body');
       secEl.append(parent);
     }
-    if (u.item) {
-      if (u.item !== item) {
-        item = u.item; ul = null;
-        itemEl = builder.block(`i.${item.id}`, h('div', u.kind === 'line' ? 'item line-item' : 'item'));
+    const split = u.beside === 'item' || u.right === 'item';
+    const owner = u.item || (split && u.group);
+    if (owner) {
+      if (owner !== item) {
+        item = owner; ul = null;
+        itemEl = h('div', u.kind === 'line' ? 'item line-item' : split ? 'item split' : 'item');
+        if (u.item) builder.block(`i.${u.item.id}`, itemEl);
         give(itemEl);
         parent.append(itemEl);
       }
       parent = itemEl;
+      if (u.right === 'item') {
+        parent = itemEl.querySelector('.item-body') || h('div', 'item-body');
+        itemEl.append(parent);
+      }
     } else {
       item = null;
     }
@@ -471,6 +528,11 @@ function deco(cls) {
   el.setAttribute('aria-hidden', 'true');
   return el;
 }
+function badge(name) {
+  const el = deco('badge fill-accent on-accent');
+  el.append(icon(name));
+  return el;
+}
 
 const userBefore = (state, u) => {
   if (!u.sec) return 0;
@@ -490,29 +552,31 @@ function breakCost(units, j) {
 
 /*
  * Height of a column while units are added to it. A section can have padding or a border (u.top,
- * u.bottom), and pays for both on every page it appears on. A heading beside the text takes no
- * room of its own, but the section is at least as tall as the heading.
+ * u.bottom), and pays for both on every page it appears on. A unit beside others (u.beside) takes
+ * no room of its own, but its section ('sec') or entry ('item') is at least as tall as it is.
  */
 class Column {
   constructor() {
     this.y = 0; // where the next unit goes
     this.end = 0; // height if nothing more is added, with the open section closed
     this.sec = null;
-    this.floor = 0;
+    this.floor = { sec: 0, item: 0 }; // where the units beside the others end
   }
 
   // where a unit would start with this gap above it
   start(u, gap) {
-    return u.sec === this.sec && u.sec ? this.y + gap : this.end + gap + (u.top || 0);
+    if (u.sec !== this.sec || !u.sec) return this.end + gap + (u.top || 0);
+    return (u.start ? Math.max(this.y, this.floor.item) : this.y) + gap;
   }
 
   add(u, gap, height) {
     const start = this.start(u, gap);
-    if (u.sec !== this.sec) this.floor = 0;
+    const { floor } = this;
+    this.floor = { sec: u.sec === this.sec ? floor.sec : 0, item: u.sec === this.sec && !u.start ? floor.item : 0 };
     this.sec = u.sec;
-    if (u.beside) this.floor = start + height;
+    if (u.beside) this.floor[u.beside] = start + height;
     this.y = u.beside ? start : start + height;
-    this.end = Math.max(this.y, this.floor) + (u.bottom || 0);
+    this.end = Math.max(this.y, this.floor.sec, this.floor.item) + (u.bottom || 0);
     return this;
   }
 
@@ -600,7 +664,7 @@ function cvRoot(state) {
   const tpl = tplOf(state);
   const { design } = state;
   // the traits are classes too, so templates can share their CSS
-  const el = h('div', `cv tpl-${tpl.id} cols-${tpl.cols} side-${sideOf(state)} head-${tpl.head} entry-${tpl.entry} dates-${tpl.dates} heading-${tpl.heading} gdpr-${tpl.gdpr} rules-${tpl.rules || 'none'}${tpl.over ? ' over' : ''}`);
+  const el = h('div', `cv tpl-${tpl.id} cols-${tpl.cols} side-${sideOf(state)} head-${tpl.head} entry-${tpl.entry} dates-${tpl.dates} heading-${tpl.heading} gdpr-${tpl.gdpr} rules-${tpl.rules || 'none'}${['over', 'axis', 'icons'].map((k) => (tpl[k] ? ` ${k}` : '')).join('')}`);
   const { body, head } = fontsOf(state);
   const css = {
     '--f': fontStack(body),
@@ -613,7 +677,7 @@ function cvRoot(state) {
     '--gap': `${layoutValue(state, 'gap')}mm`,
   };
   Object.entries(palette(accentOf(state))).forEach(([k, v]) => { css[`--${k}`] = v; });
-  if (tpl.cols === 2) css['--side'] = `${layoutValue(state, 'sideW')}mm`;
+  if (tpl.cols === 2) css['--side'] = tpl.equal ? 'calc(105mm - var(--mx) - var(--pad))' : `${layoutValue(state, 'sideW')}mm`;
   if (tpl.dateCol) css['--dates'] = `calc(${tpl.dateCol} * var(--size))`;
   Object.entries(css).forEach(([k, v]) => el.style.setProperty(k, v));
   TEXT_STYLES.forEach(([key]) => {
@@ -626,13 +690,14 @@ function cvRoot(state) {
   return el;
 }
 
-function sheet(tpl, top = null) {
+function sheet(tpl, top = null, page = 0) {
   const { fill } = tpl;
-  const main = h('div', 'col main');
+  const main = h('div', 'col main', tpl.rules === 'between' && deco('rule between'));
   const side = tpl.cols === 2 ? h('div', `col side${fill.side ? ` on-${fill.side}` : ''}`) : null;
   const body = h('div', `body${fill.page ? ` on-${fill.page}` : ''}`, top && h('div', 'top', top), main, side);
   // coloured areas go under the text, on every page
-  const under = [fill.page && deco(`bg-page fill-${fill.page}`), fill.side && deco(`bg-side fill-${fill.side}`)];
+  const under = [fill.page && deco(`bg-page fill-${fill.page}`), fill.side && deco(`bg-side fill-${fill.side}`),
+    page > 0 && fill.head && deco(`bg-top fill-${fill.head}`)]; // what is left of a coloured header on the next pages
   return { el: h('div', 'sheet', under.filter(Boolean), body), body, main, side };
 }
 
@@ -669,7 +734,7 @@ export function layoutCv(state, host, options) {
     u.bottom = parseFloat(box.paddingBottom) + parseFloat(box.borderBottomWidth);
   });
   // a header above both columns takes its height from both, on the first page only
-  const headH = top ? long.main.getBoundingClientRect().top - long.body.getBoundingClientRect().top : 0;
+  const headH = top ? long.main.getBoundingClientRect().top - long.body.getBoundingClientRect().top + parseFloat(getComputedStyle(long.main).paddingTop) : 0;
 
   // 2. break into pages, keeping room for the RODO clause at the bottom of the last one
   const full = (PAGE_H - 2 * layoutValue(state, 'my')) * MM;
@@ -693,7 +758,7 @@ export function layoutCv(state, host, options) {
   for (let p = 0; p < count; p += 1) {
     const root = cvRoot(state);
     setDates(root);
-    const s = sheet(b.tpl, p ? null : top);
+    const s = sheet(b.tpl, p ? null : top, p);
     s.el.dataset.page = p;
     [[flows[0], s.main], [flows[1], s.side]].forEach(([flow, col]) => {
       const parts = (flow[p] || []).map((part) => ({ ...part, el: cutLines(part), first: p === 0 }));

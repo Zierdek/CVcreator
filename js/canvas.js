@@ -3,7 +3,7 @@
 import * as store from './store.js';
 import {
   KINDS, RANGES, findItem, findSection, getPath, setPath, writeText, splitLines, itemBlank, sectionBlank, newItem,
-  layoutOf, layoutValue, blockStyle, moveSection, sectionPeers, tplOf, sideOf, photoSideOf, columnOf,
+  layoutOf, layoutValue, blockStyle, moveSection, sectionPeers, tplOf, sideOf, photoSideOf, photoMoves, columnOf, setColumn,
 } from './model.js';
 import { layoutCv, gapsOf, listInline, MM } from './render.js';
 import { untypo } from './typo.js';
@@ -397,10 +397,16 @@ export function moveSectionBy(id, step) {
   });
   say(`${s0.title}: miejsce ${peers.indexOf(s0) + step + 1} z ${peers.length}`);
 }
+export function columnName(st, col) {
+  if (!tplOf(st).equal) return `do ${col === 'side' ? 'wąskiej' : 'szerokiej'} kolumny`;
+  return `do ${(col === 'side') === (sideOf(st) === 'left') ? 'lewej' : 'prawej'} kolumny`;
+}
 export function otherColumn(s0) {
-  if (tplOf(store.get()).cols !== 2) return;
-  store.change((s) => { const x = findSection(s, s0.id); x.col = x.col === 'side' ? 'main' : 'side'; });
-  say(`${s0.title}: przeniesiono do ${findSection(store.get(), s0.id).col === 'side' ? 'wąskiej' : 'szerokiej'} kolumny`);
+  const st = store.get();
+  if (tplOf(st).cols !== 2) return;
+  const to = columnOf(st, s0) === 'side' ? 'main' : 'side';
+  store.change((s) => setColumn(s, findSection(s, s0.id), to));
+  say(`${s0.title}: przeniesiono ${columnName(st, to)}`);
   afterMove(`s.${s0.id}`);
 }
 function afterMove(id) {
@@ -528,7 +534,9 @@ function showSelection() {
   if (secEl) {
     const first = blockAt(secEl.dataset.block);
     const r = inCanvas((first.querySelector('.h2') || first).getBoundingClientRect());
-    place(gripS, r.left - 26, r.top + r.height / 2 - lineH / 2 - 3);
+    const mark = first.querySelector('.h2 .dot, .h2 .badge'); // the grip goes left of an icon
+    const left = mark ? inCanvas(mark.getBoundingClientRect()).left : r.left;
+    place(gripS, left - 26, r.top + r.height / 2 - lineH / 2 - 3);
     gripS.dataset.id = secEl.dataset.block;
   }
   if (itemEl && itemEl.closest('.sec')?.querySelectorAll('[data-block^="i."]').length > 1) {
@@ -554,7 +562,7 @@ function showSelection() {
 }
 
 function showDividers(st) {
-  const sheets = tplOf(st).cols === 2 ? [...pages.querySelectorAll('.sheet')] : [];
+  const sheets = tplOf(st).cols === 2 && !tplOf(st).equal ? [...pages.querySelectorAll('.sheet')] : [];
   while (dividers.length > sheets.length) dividers.pop().remove();
   while (dividers.length < sheets.length) {
     const d = el('div', 'divider', { role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Szerokość wąskiej kolumny', title: 'Przeciągnij, aby zmienić szerokość kolumn' });
@@ -598,6 +606,7 @@ function showBar(st, id) {
   show('down', k === 's' || k === 'i');
   show('remove', !!id && !['name', 'role', 'contact'].includes(id));
   show('center', id !== 'photo');
+  ['left', 'right'].forEach((side) => show(side, id !== 'photo' || photoMoves(tplOf(st))));
   show('reset', !!id && Object.keys(o).length > 0);
   bar.querySelectorAll('.steps').forEach((x) => { x.hidden = !id || id === 'photo' || id === 'gdpr'; });
   btn('remove').textContent = k === 'i' ? 'Usuń' : 'Ukryj';

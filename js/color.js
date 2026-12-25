@@ -24,7 +24,7 @@ function readable(color, towards, on, need) {
 
 export function palette(accent) {
   const on = contrast('#ffffff', accent) >= contrast('#000000', accent) ? '#ffffff' : '#000000';
-  const tint = mix('#ffffff', accent, 0.15);
+  const tint = readable(mix('#ffffff', accent, 0.15), accent, '#ffffff', 1.17); // a light accent needs more of itself
   const wash = readable(mix('#ffffff', accent, 0.1), accent, '#ffffff', 1.15); // white cards still show on it
   return {
     accent,
@@ -34,6 +34,7 @@ export function palette(accent) {
     'on-ghost': readable(mix(accent, on, 0.5), on, accent, 3.2),
     'on-rule': mix(accent, on, 0.35),
     'on-hover': mix(accent, on, 0.16),
+    pale: mix('#ffffff', accent, 0.42), // lines
     tint, // a light column or box
     'tint-ink': readable(accent, '#000000', tint, 4.5),
     'tint-ghost': readable('#a0a0a0', '#000000', tint, 3),

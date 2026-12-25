@@ -2,9 +2,9 @@
 
 import * as store from './store.js';
 import {
-  KINDS, PERSONAL_FIELDS, LANGUAGE_LEVELS, getPath, writeText, formatDate, findSection, findItem, newSection, newItem, itemBlank, sectionPeers, tplOf, isDrawn,
+  KINDS, PERSONAL_FIELDS, LANGUAGE_LEVELS, getPath, writeText, formatDate, findSection, findItem, newSection, newItem, itemBlank, sectionPeers, tplOf, isDrawn, columnOf,
 } from './model.js';
-import { moveSectionBy, otherColumn, select, ui, render as renderPreview } from './canvas.js';
+import { moveSectionBy, otherColumn, columnName, select, ui, render as renderPreview } from './canvas.js';
 
 let root;
 let toast = () => {};
@@ -121,7 +121,7 @@ function sectionPanel(s) {
   body.push(h('div', { className: 'section-tools' },
     button('Wyżej', () => { moveSectionBy(s.id, -1); }, { disabled: at <= 0, 'aria-label': `Przenieś wyżej: ${s.title}` }),
     button('Niżej', () => { moveSectionBy(s.id, 1); }, { disabled: at < 0 || at === peers.length - 1, 'aria-label': `Przenieś niżej: ${s.title}` }),
-    tplOf(st).cols === 2 && button(s.col === 'side' ? 'Do szerokiej kolumny' : 'Do wąskiej kolumny', () => otherColumn(s)),
+    tplOf(st).cols === 2 && button(columnName(st, columnOf(st, s) === 'side' ? 'main' : 'side').replace('do', 'Do'), () => otherColumn(s)),
     button(s.hidden ? 'Pokaż w CV' : 'Ukryj w CV', () => store.change((x) => { const t = findSection(x, s.id); t.hidden = !t.hidden; })),
     (def.custom) && button('Usuń sekcję', () => {
       store.change((x) => { x.sections = x.sections.filter((t) => t.id !== s.id); });
