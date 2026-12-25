@@ -299,6 +299,8 @@ textarea { min-height: 60px; resize: vertical; overflow: hidden; }
   .mobile-nav button[aria-pressed="true"] { background: #e4e4e0; font-weight: 600; }
   .stage { padding: 12px 0; }
   .blockbar { order: 2; border-top: 1px solid var(--line); border-bottom: 0; }
+  .blockbar .bar-label { order: -2; }
+  .blockbar .moves { order: -1; }
   .foot { order: 3; }
   .foot .dim { display: none; }
   button, .button, .blockbar button, .row-tools button { min-height: 38px; min-width: 38px; }
@@ -313,7 +315,8 @@ textarea { min-height: 60px; resize: vertical; overflow: hidden; }
 
 @media print {
   html, body { display: block; height: auto; overflow: visible; background: #fff; }
-  body > :not(#print) { display: none !important; }
+  body > :not(#print, .offscreen) { display: none !important; }
+  .offscreen { height: 0; overflow: hidden; visibility: hidden; } /* still needed for measuring */
   #print { display: block; }
   #print .cv { break-after: page; }
   #print .cv:last-child { break-after: auto; }

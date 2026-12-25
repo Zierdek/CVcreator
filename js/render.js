@@ -24,14 +24,15 @@ export function fillText(el, text, links = false) {
   const t = typo(text);
   el.textContent = '';
   if (links) {
-    t.split(/(?<=[/@.])/).forEach((part, i) => el.append(...(i ? [document.createElement('wbr')] : []), part));
+    (t.match(/[^/@.]+[/@.]*|[/@.]+/g) || []).forEach((part, i) => el.append(...(i ? [document.createElement('wbr')] : []), part));
     return;
   }
   let at = 0;
   for (const m of t.matchAll(NO_BREAK)) {
-    if (m.index > at) el.append(t.slice(at, m.index));
-    el.append(h('span', 'nb', m[0]));
-    at = m.index + m[0].length;
+    const from = m.index + m[1].length;
+    if (from > at) el.append(t.slice(at, from));
+    el.append(h('span', 'nb', m[2]));
+    at = from + m[2].length;
   }
   if (at < t.length) el.append(t.slice(at));
 }
@@ -291,7 +292,7 @@ class Builder {
       return [{ el, key: `l:${s.id}:run${parts.length}`, sec: s, kind: 'para', gap: 1 }];
     }
     return parts.map(({ it, el }, i) => ({
-      el: tagged(h('p', 'u ln', el), 'P'), key: `l:${it.id || i}`, sec: s, item: ghost ? null : it, kind: 'line', gap: 0.7,
+      el: tagged(h('p', 'u ln', el), 'P'), key: `l:${it.id || i}`, sec: s, item: ghost ? null : it, kind: 'line', gap: this.tpl.id === 'twocol' ? 0.7 : 0.3,
     }));
   }
 
@@ -606,6 +607,10 @@ export function layoutCv(state, host, options) {
   if (twocol) group(b, side.map(whole), long.side, false);
   if (gdpr) long.body.append(gdpr);
   host.replaceChildren(probe);
+  // all dates share one column, as wide as the widest of them
+  const dates = Math.max(0, ...[...probe.querySelectorAll('.when')].map((x) => x.getBoundingClientRect().width));
+  const setDates = (root) => root.style.setProperty('--when', `${Math.ceil(dates * 10) / 10}px`);
+  setDates(probe);
   [...main, ...side].forEach((u) => {
     u.h = u.el.getBoundingClientRect().height;
     u.lineH = parseFloat(getComputedStyle(u.el).lineHeight) || u.h;
@@ -615,7 +620,7 @@ export function layoutCv(state, host, options) {
 
   // 2. break into pages, keeping room for the RODO clause at the bottom of the last one
   const full = (PAGE_H - 2 * layoutValue(state, 'my')) * MM;
-  const reserve = gdpr ? gdpr.getBoundingClientRect().height + (6 + (blockStyle(state, 'gdpr').before || 0)) * MM : 0;
+  const reserve = gdpr ? gdpr.getBoundingClientRect().height + 5 * MM : 0;
   const used = (page) => (page || []).reduce((y, part, i) => {
     const u = part.unit;
     const gap = i ? u.gap * MM : 0;
@@ -634,6 +639,7 @@ export function layoutCv(state, host, options) {
   const sheets = [];
   for (let p = 0; p < count; p += 1) {
     const root = cvRoot(state);
+    setDates(root);
     const s = sheet(twocol);
     s.el.dataset.page = p;
     [[flows[0], s.main], [flows[1], s.side]].forEach(([flow, col]) => {

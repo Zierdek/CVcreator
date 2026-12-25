@@ -31,6 +31,7 @@ export function typo(input) {
   // things that belong together: 120 tys. zł, 10 000, +48 600 100 200, 2022 r., sp. z o.o., ds. zakupów
   t = t.replace(/(\d) (?=\d{3}(?!\d))/g, `$1${NBSP}`);
   t = t.replace(new RegExp(`(\\d) (?=${UNITS}(?![\\p{L}\\d]))`, 'gu'), `$1${NBSP}`);
+  t = t.replace(/((?:^|[\s(\u00a0])\d{1,3}) (?=\p{Ll})/gu, `$1${NBSP}`); // a short number stays with what it counts
   t = t.replace(/\b(tys|mln|mld)\. (?=zł|PLN|EUR|USD|osób|szt)/g, `$1.${NBSP}`);
   t = t.replace(/(^|[\s(\u00a0])(ds|ul|al|pl|os|nr|kat|św|im|ok|dr|mgr|inż|prof|tel|ur|pow|woj|gm|np|tzw|m\.in)(\.?) (?=\S)/giu,
     (all, a, w, dot) => (dot || /^(nr|dr|mgr)$/i.test(w) ? `${a}${w}${dot}${NBSP}` : all));
@@ -44,4 +45,4 @@ export function typo(input) {
 export const untypo = (s) => String(s ?? '').replace(/\u00a0/g, ' ').replace(/[\r\n\u200b]+/g, ' ');
 
 // "e-commerce", "e-mail": a short first part must not be left alone at the end of a line.
-export const NO_BREAK = /(?<![\p{L}\d-])\p{L}{1,2}-\p{L}+/gu;
+export const NO_BREAK = /(^|[^\p{L}\d-])(\p{L}{1,2}-\p{L}+)/gu;

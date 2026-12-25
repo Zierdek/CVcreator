@@ -113,7 +113,11 @@
 }
 
 .cv .when {
+  flex: none;
+  min-width: var(--when, 0);
   font-family: var(--fd);
+  font-kerning: none; /* figures stay in line from one entry to the next */
+  text-align: left;
   white-space: nowrap;
 }
 
@@ -130,11 +134,6 @@
 /* dates at the right edge: classic, two-column, compact */
 .cv .head .what {
   flex: 1;
-}
-
-.cv .head > .what:not(:last-child),
-.cv .head:has(> .what) {
-  min-width: 0;
 }
 
 .tpl-classic .head > .what,
@@ -185,6 +184,11 @@
 
 /* ---------- Klasyczny: one column, serif, centred name ---------- */
 
+.tpl-classic {
+  --photo-w: 26mm;
+  --photo-h: 33mm;
+}
+
 .tpl-classic .cv-head {
   text-align: center;
 }
@@ -226,7 +230,7 @@
 }
 
 .tpl-classic .has-photo .who {
-  padding: 5mm calc(var(--photo-w) + 6mm) 0;
+  padding: 3.5mm calc(var(--photo-w) + 6mm) 0;
 }
 
 /* ---------- Nowoczesny: one column, sans-serif, dates in a narrow left column ---------- */
@@ -240,7 +244,7 @@
 }
 
 .tpl-modern .gdpr {
-  left: var(--dates);
+  left: 0;
 }
 
 .tpl-modern h1 {
@@ -338,8 +342,8 @@
 }
 
 .tpl-compact .cv-head .who {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: min-content; /* a long surname is never broken; the contact details give way */
 }
 
 .tpl-compact .photo-right .photo-box {
@@ -348,6 +352,7 @@
 
 .tpl-compact h1 {
   font-size: 1.95em;
+  overflow-wrap: normal;
 }
 
 .tpl-compact h2 {

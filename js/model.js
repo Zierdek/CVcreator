@@ -7,11 +7,11 @@ export const VERSION = 4;
 export const TEMPLATES = [
   {
     id: 'classic', name: 'Klasyczny', desc: 'Jedna kolumna, krój szeryfowy, nazwisko na środku',
-    font: 'libertinus', d: { mx: 22, my: 17, size: 10.5, lead: 1.27, gap: 5 },
+    font: 'libertinus', d: { mx: 22, my: 16, size: 10.5, lead: 1.26, gap: 4.8 },
   },
   {
     id: 'modern', name: 'Nowoczesny', desc: 'Jedna kolumna, krój bezszeryfowy, daty z lewej',
-    font: 'arimo', d: { mx: 18, my: 17, size: 10, lead: 1.36, gap: 5.2 },
+    font: 'arimo', d: { mx: 18, my: 15, size: 10, lead: 1.3, gap: 4.7 },
   },
   {
     id: 'twocol', name: 'Dwie kolumny', desc: 'Kontakt, umiejętności i języki w wąskiej kolumnie',
@@ -47,8 +47,8 @@ export const RANGES = {
   mx: [10, 32, 1, 'mm', 'Marginesy boczne'],
   my: [10, 32, 1, 'mm', 'Margines górny i dolny'],
   size: [10, 12, 0.25, 'pt', 'Wielkość tekstu'],
-  lead: [1.1, 1.7, 0.02, '', 'Odstęp między wierszami'],
-  gap: [2, 14, 0.5, 'mm', 'Odstęp między sekcjami'],
+  lead: [1.1, 1.7, 0.01, '', 'Odstęp między wierszami'],
+  gap: [2, 14, 0.1, 'mm', 'Odstęp między sekcjami'],
   sideW: [38, 75, 1, 'mm', 'Szerokość wąskiej kolumny'],
 };
 
