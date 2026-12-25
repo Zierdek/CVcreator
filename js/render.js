@@ -1,0 +1,632 @@
+// Turns the data into finished A4 pages. The preview, the PDF and printing all use the pages
+// made here, so they always break in the same places.
+
+import {
+  KINDS, CONTACT_KEYS, tplById, fontById, fontStack, layoutValue, blockStyle, filled, itemBlank, sectionBlank, formatDate, splitLines,
+} from './model.js';
+import { SAMPLE } from './sample.js';
+import { typo, NO_BREAK } from './typo.js';
+
+export const MM = 96 / 25.4; // CSS pixels in a millimetre
+const PAGE_H = 297;
+
+/* ---------- small DOM helpers ---------- */
+
+function h(tag, cls, ...children) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== ''));
+  return el;
+}
+
+// Put text into an element with Polish typography; `links` also allows breaks inside long addresses.
+export function fillText(el, text, links = false) {
+  const t = typo(text);
+  el.textContent = '';
+  if (links) {
+    t.split(/(?<=[/@.])/).forEach((part, i) => el.append(...(i ? [document.createElement('wbr')] : []), part));
+    return;
+  }
+  let at = 0;
+  for (const m of t.matchAll(NO_BREAK)) {
+    if (m.index > at) el.append(t.slice(at, m.index));
+    el.append(h('span', 'nb', m[0]));
+    at = m.index + m[0].length;
+  }
+  if (at < t.length) el.append(t.slice(at));
+}
+
+/* ---------- what to draw ---------- */
+
+/*
+ * mode 'edit'   – the preview: editable, with grey example text in empty places (if ghosts is on)
+ *      'export' – only what the user wrote
+ *      'thumb'  – template thumbnails: example text wherever the user has none
+ */
+class Builder {
+  constructor(state, { mode, ghosts = false, ui = {} }) {
+    this.state = state;
+    this.mode = mode;
+    this.ghosts = mode === 'edit' && ghosts;
+    this.ui = ui;
+    this.tpl = tplById(state.template);
+    this.hasGhosts = false;
+  }
+
+  // One editable piece of text. Returns null when there is nothing to show.
+  field(path, value, { ph = '', show = false, links = false } = {}) {
+    if (this.mode !== 'edit') {
+      if (!filled(value)) return null;
+      const el = h('span', 'f');
+      fillText(el, value, links);
+      return el;
+    }
+    if (!filled(value) && !show && this.ui.focusPath !== path) return null;
+    const el = h('span', 'f');
+    el.dataset.path = path;
+    el.dataset.ph = ph;
+    el.contentEditable = PLAINTEXT ? 'plaintext-only' : 'true';
+    el.tabIndex = -1;
+    el.spellcheck = false;
+    el.setAttribute('role', 'textbox');
+    el.setAttribute('aria-label', ph);
+    fillText(el, value, links);
+    return el;
+  }
+
+  // Example text: grey in the preview, plain in thumbnails. `goto` is the field a click starts filling in.
+  sample(goto, value, links = false) {
+    if (!filled(value)) return null;
+    const el = h('span', this.mode === 'edit' ? 'g' : 'f');
+    if (this.mode === 'edit') {
+      el.dataset.goto = goto;
+      this.hasGhosts = true;
+    }
+    fillText(el, value, links);
+    return el;
+  }
+
+  get samples() {
+    return this.ghosts || this.mode === 'thumb';
+  }
+
+  block(id, el) {
+    if (this.mode === 'edit') el.dataset.block = id;
+    el.classList.add('b');
+    const o = blockStyle(this.state, id);
+    if (o.align) el.style.textAlign = o.align;
+    if (o.indent) {
+      el.style.paddingLeft = `${o.indent}mm`;
+      el.style.setProperty(id.startsWith('s.') ? '--si' : '--ii', `${o.indent}mm`);
+    }
+    return el;
+  }
+
+  /* ----- header parts ----- */
+
+  personalBlank() {
+    return !Object.values(this.state.personal).some(filled);
+  }
+
+  name() {
+    const p = this.state.personal;
+    const parts = this.samples && this.personalBlank() && !String(this.ui.focusPath || '').startsWith('p.')
+      ? [this.sample('p.firstName', SAMPLE.personal.firstName), this.sample('p.lastName', SAMPLE.personal.lastName)]
+      : [this.field('p.firstName', p.firstName, { ph: 'Imię', show: true }), this.field('p.lastName', p.lastName, { ph: 'Nazwisko', show: true })];
+    const both = parts.filter(Boolean);
+    if (!both.length) return null;
+    const el = h('h1', 'name', join(both, ' '));
+    el.dataset.tag = 'H1';
+    return this.space('name', this.block('name', el));
+  }
+
+  role() {
+    const p = this.state.personal;
+    const text = this.samples && this.personalBlank() && this.ui.focusPath !== 'p.title'
+      ? this.sample('p.title', SAMPLE.personal.title)
+      : this.field('p.title', p.title, { ph: 'Zawód lub stanowisko' });
+    if (!text) return null;
+    return this.space('role', this.block('role', tagged(h('p', 'role', text), 'P')));
+  }
+
+  contactItems() {
+    const p = this.state.personal;
+    const none = !CONTACT_KEYS.some((k) => filled(p[k])) && !CONTACT_KEYS.some((k) => this.ui.focusPath === `p.${k}`);
+    const src = none && this.samples ? SAMPLE.personal : p;
+    return CONTACT_KEYS.map((k) => {
+      const links = k === 'email' || k === 'linkedin' || k === 'website';
+      const el = src === p ? this.field(`p.${k}`, p[k], { ph: '', links }) : this.sample(`p.${k}`, src[k], links);
+      if (!el) return null;
+      const value = String(src[k]).trim();
+      if (this.mode === 'export' && links) {
+        el.dataset.href = k === 'email' ? `mailto:${value}` : /^https?:/i.test(value) ? value : `https://${value}`;
+      }
+      const label = k === 'birthDate' && /^\d/.test(value) ? 'ur.\u00a0' : null;
+      return h('span', 'ci', label, el);
+    }).filter(Boolean);
+  }
+
+  contactLine() {
+    const items = this.contactItems();
+    if (!items.length) return null;
+    return this.space('contact', this.block('contact', tagged(h('p', 'contact', join(items, ' ')), 'P')));
+  }
+
+  photo() {
+    const { photo, showPhoto } = this.state;
+    if (!photo || !showPhoto) return null;
+    const img = h('img', 'photo');
+    img.src = photo;
+    img.alt = 'Zdjęcie';
+    img.draggable = false;
+    return this.space('photo', this.block('photo', h('div', 'photo-box', img)));
+  }
+
+  // the user's extra space above a part of the header
+  space(id, el) {
+    const { before } = blockStyle(this.state, id);
+    if (before) el.style.marginTop = `calc(var(--${id}-gap, 0mm) + ${before}mm)`;
+    return el;
+  }
+
+  photoSide() {
+    return this.state.design.photoSide || (this.tpl.id === 'classic' ? 'right' : 'left');
+  }
+
+  header() {
+    const id = this.tpl.id;
+    const photo = id === 'twocol' ? null : this.photo();
+    const text = [this.name(), this.role()];
+    const contact = id === 'twocol' ? null : this.contactLine();
+    let el;
+    if (id === 'compact') {
+      el = h('header', 'cv-head', photo, h('div', 'who', text), contact);
+    } else {
+      el = h('header', 'cv-head', photo, h('div', 'who', text, contact));
+    }
+    if (photo) el.classList.add('has-photo', `photo-${this.photoSide()}`);
+    if (!el.childElementCount || !el.textContent.trim() && !photo && this.mode !== 'edit') return null;
+    return el;
+  }
+
+  /* ----- sections ----- */
+
+  sections(col) {
+    const { state, tpl } = this;
+    return state.sections.filter((s) => {
+      if (s.hidden) return false;
+      if (tpl.id !== 'twocol') return s.kind !== 'contact';
+      return s.col === col;
+    });
+  }
+
+  gaps() {
+    const gap = layoutValue(this.state, 'gap');
+    return { section: gap, entry: gap * (this.tpl.id === 'compact' ? 0.5 : 0.56), below: this.tpl.id === 'compact' ? 0.7 : 1.3 };
+  }
+
+  // A section as a list of units: the smallest pieces a page break may fall between.
+  sectionUnits(s) {
+    const type = KINDS[s.kind].type;
+    const active = this.ui.fill === s.id; // the user has just clicked into the example text
+    const blank = sectionBlank(s, this.state);
+    if (blank && !active && !this.samples) return [];
+    const ghost = blank && !active;
+    const body = type === 'contact' ? this.contactUnits(s)
+      : type === 'text' ? this.textUnits(s, ghost)
+        : type === 'list' ? this.listUnits(s, ghost)
+          : this.entryUnits(s, ghost);
+    if (!body.length) return [];
+
+    const gaps = this.gaps();
+    const units = [];
+    const title = this.mode === 'edit'
+      ? this.field(`s.${s.id}.title`, s.title, { ph: 'Nagłówek sekcji', show: this.ui.fill === s.id })
+      : this.field('', s.title);
+    if (title) {
+      const el = tagged(h('h2', 'u h2', title), 'H2');
+      units.push({ el, key: `h:${s.id}`, sec: s, kind: 'h2', keep: true, gap: gaps.section });
+      body[0].gap = gaps.below;
+    } else {
+      body[0].gap = gaps.section;
+    }
+    units.push(...body);
+    if (ghost && this.mode === 'edit') units.forEach((u) => u.el.classList.add('ghost'));
+    units[0].gap += blockStyle(this.state, `s.${s.id}`).before || 0;
+    units[0].lead = true;
+    return units;
+  }
+
+  contactUnits(s) {
+    return this.contactItems().map((ci, i) => ({
+      el: tagged(h('p', 'u ln', ci), 'P'), key: `c:${s.id}:${i}`, sec: s, kind: 'line', gap: 0.7,
+    }));
+  }
+
+  textUnits(s, ghost) {
+    const text = ghost ? SAMPLE[s.kind] || KINDS[s.kind].ph : s.text;
+    const lines = splitLines(text);
+    return lines.map((t, i) => {
+      const f = ghost ? this.sample(`s.${s.id}.text`, t)
+        : this.field(`s.${s.id}.text#${i}`, t, { ph: KINDS[s.kind].ph, show: lines.length === 1 });
+      return f && { el: tagged(h('p', 'u para', f), 'P'), key: `t:${s.id}:${i}`, sec: s, kind: 'para', gap: 1.4 };
+    }).filter(Boolean);
+  }
+
+  listUnits(s, ghost) {
+    const src = ghost ? SAMPLE[s.kind] || [{ name: KINDS[s.kind].ph || 'Pozycja listy' }] : s.items;
+    const items = src.filter((it) => ghost || this.mode === 'edit' || !itemBlank(it));
+    const cell = (it, key, label) => (ghost ? this.sample(`s.${s.id}:${key}`, it[key])
+      : this.field(`i.${it.id}.${key}`, it[key], { ph: label, show: key === 'name' }));
+    const inline = listInline(s, items, this.tpl.id);
+    const parts = items.map((it) => {
+      const name = cell(it, 'name', KINDS[s.kind].fields[0].label);
+      if (!name) return null;
+      const level = 'level' in it || s.kind === 'languages' ? cell(it, 'level', 'Poziom') : null;
+      const el = h('span', 'li-text', name, level && (inline ? '\u00a0(' : '\u00a0– '), level, level && inline ? ')' : null);
+      return { it, el };
+    }).filter(Boolean);
+    if (inline) {
+      if (!parts.length) return [];
+      const sep = items.some((it) => /[,;:]/.test(it.name)) ? '; ' : ', ';
+      const el = tagged(h('p', 'u run', join(parts.map((p) => p.el), sep)), 'P');
+      return [{ el, key: `l:${s.id}:run${parts.length}`, sec: s, kind: 'para', gap: 1 }];
+    }
+    return parts.map(({ it, el }, i) => ({
+      el: tagged(h('p', 'u ln', el), 'P'), key: `l:${it.id || i}`, sec: s, item: ghost ? null : it, kind: 'line', gap: 0.7,
+    }));
+  }
+
+  entryUnits(s, ghost) {
+    const def = KINDS[s.kind];
+    const src = ghost ? SAMPLE[s.kind] || [{ title: 'Tytuł wpisu', org: 'Organizacja', start: '2020-01', end: '2021-06', description: 'Opis' }] : s.items;
+    const gaps = this.gaps();
+    const units = [];
+    src.forEach((it) => {
+      if (!ghost && this.mode !== 'edit' && itemBlank(it)) return;
+      const by = (role) => def.fields.filter((f) => f.role === role);
+      // an entry without its main fields shows what is still missing
+      const missing = !ghost && !(by('title').some((f) => filled(it[f.k])) && by('org').some((f) => filled(it[f.k])));
+      const cell = (f, show = missing) => (ghost ? this.sample(`s.${s.id}:${f.k}`, it[f.k])
+        : this.field(`i.${it.id}.${f.k}`, it[f.k], { ph: f.label, show }));
+      const title = join(by('title').map((f) => cell(f)).filter(Boolean), ', ');
+      const org = by('org').map((f) => cell(f)).filter(Boolean);
+      const place = by('place').map((f) => cell(f)).filter(Boolean);
+      const when = this.when(s, it, by, ghost, missing);
+      const first = units.length;
+      units.push({
+        el: this.entryHead(title, org, place, when), key: `e:${it.id || first}`, sec: s, item: ghost ? null : it, kind: 'head', gap: gaps.entry, start: true,
+      });
+
+      const desc = by('desc')[0];
+      const lines = desc ? splitLines(it[desc.k]) : [];
+      const drawn = lines.map((t, i) => {
+        const f = ghost ? this.sample(`s.${s.id}:${desc.k}`, t)
+          : this.field(`i.${it.id}.${desc.k}#${i}`, t, { ph: 'Opis', show: missing && lines.length === 1 });
+        return f && { f, i };
+      }).filter(Boolean);
+      const bullets = drawn.length > 1;
+      drawn.forEach(({ f, i }, n) => units.push({
+        el: bullets ? tagged(h('li', 'u li', h('span', 'bul', BULLET[this.tpl.id]), f), 'LI') : tagged(h('p', 'u para desc', f), 'P'),
+        key: `d:${it.id || first}:${i}${bullets ? 'b' : ''}`,
+        sec: s,
+        item: ghost ? null : it,
+        ghostItem: first,
+        kind: 'desc',
+        n,
+        of: drawn.length,
+        ul: bullets,
+        gap: n ? (this.tpl.id === 'compact' ? 0.2 : 0.55) : (this.tpl.id === 'compact' ? 0.4 : 0.9),
+      }));
+      if (drawn.length) units[first].keep = true;
+      if (!ghost) units[first].gap += blockStyle(this.state, `i.${it.id}`).before || 0;
+      for (let k = first; k < units.length; k += 1) units[k].group = `${s.id}:${it.id || first}`;
+    });
+    return units;
+  }
+
+  when(s, it, by, ghost, missing) {
+    const [a, b] = by('date');
+    const cell = (f, value) => (ghost ? this.sample(`s.${s.id}:${f.k}`, value)
+      : this.field(`i.${it.id}.${f.k}`, value, { ph: f.label, show: missing }));
+    const from = cell(a, formatDate(it[a.k]));
+    let to = null;
+    if (b) to = cell(b, it.current ? 'obecnie' : formatDate(it[b.k]));
+    if (!from && !to) return null;
+    return h('span', 'when', from, from && to ? '\u00a0– ' : null, to);
+  }
+
+  entryHead(title, org, place, when) {
+    const t = title.length ? h('h3', 'title', title) : null;
+    const where = [...org.map((o) => h('span', 'org', o)), ...place];
+    if (this.tpl.id === 'compact') {
+      const line = h('div', 'what', t, t && where.length ? ', ' : null, join(where, ', '));
+      return tagged(h('div', 'u head', line, when), 'P');
+    }
+    const sub = where.length ? h('div', 'sub', join(where, ', ')) : null;
+    if (this.tpl.id === 'modern') return tagged(h('div', 'u head', when, t, sub), 'P');
+    return tagged(h('div', 'u head', h('div', 'what', t || h('span', '', ''), when), sub), 'P');
+  }
+
+  flows() {
+    const flow = (col) => this.sections(col).flatMap((s) => this.sectionUnits(s));
+    const main = flow('main');
+    const head = this.header();
+    if (head) {
+      const unit = { el: h('div', 'u', head), key: 'header', kind: 'header', keep: true, gap: 0 };
+      main.unshift(unit);
+    }
+    if (this.tpl.id !== 'twocol') return { main, side: [] };
+    const side = flow('side');
+    const photo = this.photo();
+    if (photo) side.unshift({ el: h('div', 'u', photo), key: 'photo', kind: 'header', keep: true, gap: 0 });
+    return { main, side };
+  }
+
+  gdpr() {
+    const { enabled, text } = this.state.gdpr;
+    if (!enabled || !(filled(text) || this.ui.focusPath === 'gdpr.text')) return null;
+    return this.block('gdpr', tagged(h('p', 'gdpr', this.field('gdpr.text', text, { ph: 'Treść klauzuli', show: true })), 'P'));
+  }
+}
+
+const BULLET = { classic: '•', modern: '–', twocol: '–', compact: '•' };
+const PLAINTEXT = (() => {
+  if (typeof document === 'undefined') return false;
+  const el = document.createElement('div');
+  try { el.contentEditable = 'plaintext-only'; } catch { return false; }
+  return el.contentEditable === 'plaintext-only';
+})();
+
+function tagged(el, tag) {
+  el.dataset.tag = tag;
+  return el;
+}
+
+function join(parts, sep) {
+  return parts.flatMap((p, i) => (i ? [sep, p] : [p]));
+}
+
+// Short items read better as one sentence, longer ones as separate lines.
+export function listInline(s, items, tplId) {
+  if (s.format) return s.format === 'inline';
+  if (tplId === 'twocol' && s.col === 'side') return false;
+  if (s.kind === 'languages') return true;
+  return tplId === 'compact' || items.length > 3 && items.every((it) => String(it.name).length <= 26);
+}
+
+/* ---------- pages ---------- */
+
+// Wrap units in their section, entry and list elements.
+function group(builder, units, into, atPageTop) {
+  let sec = null; let secEl = null; let item = null; let itemEl = null; let ul = null;
+  units.forEach((part, i) => {
+    const u = part.unit;
+    let gap = i === 0 && atPageTop ? (part.first ? part.first.before : 0) : u.gap;
+    if (part.from) gap = 0;
+    const give = (el) => { if (gap) el.style.marginTop = `${gap}mm`; gap = 0; };
+    if (u.sec !== sec) {
+      sec = u.sec; item = null; itemEl = null; ul = null; secEl = null;
+      if (sec) {
+        secEl = builder.block(`s.${sec.id}`, h('section', 'sec'));
+        give(secEl);
+        into.append(secEl);
+      }
+    }
+    let parent = secEl || into;
+    if (u.item) {
+      if (u.item !== item) {
+        item = u.item; ul = null;
+        itemEl = builder.block(`i.${item.id}`, h('div', u.kind === 'line' ? 'item line-item' : 'item'));
+        give(itemEl);
+        parent.append(itemEl);
+      }
+      parent = itemEl;
+    } else {
+      item = null;
+    }
+    if (u.ul) {
+      if (!ul || ul.group !== u.group || ul.parentElement !== parent) {
+        ul = h('ul', '');
+        ul.group = u.group;
+        give(ul);
+        parent.append(ul);
+      }
+      parent = ul;
+    } else {
+      ul = null;
+    }
+    const el = part.el || u.el;
+    el.style.marginTop = gap ? `${gap}mm` : '';
+    parent.append(el);
+  });
+}
+
+const userBefore = (state, u) => {
+  if (!u.sec) return 0;
+  return (u.lead ? blockStyle(state, `s.${u.sec.id}`).before || 0 : 0) + (u.start && u.item ? blockStyle(state, `i.${u.item.id}`).before || 0 : 0);
+};
+
+// How bad a page break before this unit would be; null = never.
+function breakCost(units, j) {
+  const u = units[j];
+  if (units[j - 1].keep) return null;
+  if (u.kind === 'h2' || u.lead) return 0;
+  if (u.kind === 'head') return 0.02;
+  if (u.kind === 'desc') return u.n >= 2 && u.of - u.n >= 2 ? 0.14 : 0.32;
+  if (u.kind === 'line') return 0.3;
+  return 0.2;
+}
+
+/*
+ * Fill pages one by one. On each page every allowed break is scored by the space it would leave
+ * empty plus the cost above, and the best one wins; so an entry moves to the next page whole
+ * unless that would leave a large gap, and a heading always stays with what follows it.
+ */
+function paginate(units, capacity) {
+  const pages = [];
+  let i = 0;
+  let done = 0; // lines of units[i] already placed
+  while (i < units.length) {
+    const cap = capacity(pages.length);
+    let y = 0;
+    let best = null;
+    let over = false;
+    const offer = (cost, unit, line) => {
+      if (cost === null || y > cap + 0.5) return;
+      const score = (cap - y) / cap + cost;
+      if (!best || score <= best.score) best = { score, unit, line };
+    };
+    let j = i;
+    for (; j < units.length; j += 1) {
+      const u = units[j];
+      const gap = j === i ? (pages.length ? 0 : (u.before || 0) * MM) : u.gap * MM;
+      const height = u.h - (j === i ? done * u.lineH : 0);
+      if (j > i) offer(breakCost(units, j), j, 0);
+      if (y + gap + height > cap + 0.5) {
+        over = true;
+        const left = Math.round(height / u.lineH);
+        const room = Math.min(Math.floor((cap - y - gap + 0.5) / u.lineH), left - 2);
+        if (u.splits && left >= 5 && room >= 2) {
+          const keep = y;
+          y += gap + room * u.lineH;
+          offer(0.16, j, (j === i ? done : 0) + room);
+          y = keep;
+        }
+        break;
+      }
+      y += gap + height;
+    }
+    if (!over) best = { unit: units.length, line: 0 };
+    if (!best) {
+      // one piece taller than the page: cut it between lines, or as a last resort leave it whole
+      if (j === i) {
+        const room = Math.max(1, Math.floor(cap / units[i].lineH));
+        const total = Math.round(units[i].h / units[i].lineH);
+        best = units[i].splits && done + room < total ? { unit: i, line: done + room } : { unit: i + 1, line: 0 };
+      } else {
+        best = { unit: j, line: 0 };
+      }
+    }
+    const page = [];
+    for (let k = i; k < best.unit || (k === best.unit && best.line); k += 1) {
+      const from = k === i ? done : 0;
+      const to = k === best.unit ? best.line : 0;
+      page.push({ unit: units[k], from, to });
+      if (k === best.unit) break;
+    }
+    pages.push(page);
+    i = best.unit;
+    done = best.line;
+  }
+  return pages;
+}
+
+// The part of a paragraph that falls on this page: the whole paragraph behind a window of N lines.
+function cutLines(part) {
+  const { unit: u, from, to } = part;
+  if (!from && !to) return u.el;
+  const total = Math.round(u.h / u.lineH);
+  const inner = u.el.cloneNode(true);
+  inner.style.marginTop = `${-from * u.lineH}px`;
+  inner.classList.remove('u');
+  const clip = h('div', 'u clip', inner);
+  clip.style.height = `${((to || total) - from) * u.lineH}px`;
+  if (u.ul) return h('li', 'u', clip);
+  return clip;
+}
+
+function cvRoot(state) {
+  const tpl = tplById(state.template);
+  const { design } = state;
+  const el = h('div', `cv tpl-${tpl.id}`);
+  const body = fontById(design.font) || fontById(tpl.font);
+  const head = fontById(design.headFont) || body;
+  const css = {
+    '--f': fontStack(body),
+    '--fd': body.tab ? `'${body.name} Tab', ${fontStack(body)}` : fontStack(body),
+    '--fh': fontStack(head),
+    '--mx': `${layoutValue(state, 'mx')}mm`,
+    '--my': `${layoutValue(state, 'my')}mm`,
+    '--size': `${layoutValue(state, 'size')}pt`,
+    '--lead': layoutValue(state, 'lead'),
+    '--accent': design.accent || '#000',
+  };
+  if (tpl.id === 'twocol') css['--side'] = `${layoutValue(state, 'sideW')}mm`;
+  Object.entries(css).forEach(([k, v]) => el.style.setProperty(k, v));
+  if (design.sideLeft) el.classList.add('side-left');
+  Object.entries(design.text).forEach(([key, o]) => {
+    if (typeof o.b === 'boolean') el.classList.add(`${key}-${o.b ? 'b' : 'nb'}`);
+    if (typeof o.i === 'boolean') el.classList.add(`${key}-${o.i ? 'i' : 'ni'}`);
+    if (o.u) el.classList.add(`${key}-u`);
+  });
+  el.lang = 'pl';
+  return el;
+}
+
+function sheet(twocol) {
+  const main = h('div', 'col main');
+  const side = twocol ? h('div', 'col side') : null;
+  const body = h('div', 'body', main, side);
+  return { el: h('div', 'sheet', body), body, main, side };
+}
+
+/** Lay the CV out. `host` is an off-screen element used for measuring. */
+export function layoutCv(state, host, options) {
+  const b = new Builder(state, options);
+  const twocol = b.tpl.id === 'twocol';
+  const { main, side } = b.flows();
+  const gdpr = b.gdpr();
+
+  // 1. measure everything on one endless page
+  const probe = cvRoot(state);
+  const long = sheet(twocol);
+  long.el.classList.add('endless');
+  probe.append(long.el);
+  const whole = (u) => ({ unit: u, from: 0, to: 0 });
+  group(b, main.map(whole), long.main, false);
+  if (twocol) group(b, side.map(whole), long.side, false);
+  if (gdpr) long.body.append(gdpr);
+  host.replaceChildren(probe);
+  [...main, ...side].forEach((u) => {
+    u.h = u.el.getBoundingClientRect().height;
+    u.lineH = parseFloat(getComputedStyle(u.el).lineHeight) || u.h;
+    u.splits = (u.kind === 'para' || u.kind === 'desc') && u.h > u.lineH * 4.5;
+    u.before = userBefore(state, u);
+  });
+
+  // 2. break into pages, keeping room for the RODO clause at the bottom of the last one
+  const full = (PAGE_H - 2 * layoutValue(state, 'my')) * MM;
+  const reserve = gdpr ? gdpr.getBoundingClientRect().height + (6 + (blockStyle(state, 'gdpr').before || 0)) * MM : 0;
+  const used = (page) => (page || []).reduce((y, part, i) => {
+    const u = part.unit;
+    const gap = i ? u.gap * MM : 0;
+    return y + gap + (part.from || part.to ? ((part.to || Math.round(u.h / u.lineH)) - part.from) * u.lineH : u.h);
+  }, 0);
+  const split = (cap) => [paginate(main, cap), paginate(side, cap)];
+  let flows = split(() => full);
+  let count = Math.max(1, ...flows.map((f) => f.length));
+  if (reserve && flows.some((f) => used(f[count - 1]) + reserve > full + 0.5)) {
+    const last = count - 1;
+    flows = split((p) => (p >= last ? full - reserve : full));
+    count = Math.max(1, ...flows.map((f) => f.length));
+  }
+
+  // 3. build the pages
+  const sheets = [];
+  for (let p = 0; p < count; p += 1) {
+    const root = cvRoot(state);
+    const s = sheet(twocol);
+    s.el.dataset.page = p;
+    [[flows[0], s.main], [flows[1], s.side]].forEach(([flow, col]) => {
+      const parts = (flow[p] || []).map((part) => ({ ...part, el: cutLines(part), first: p === 0 ? { before: part.unit.before || 0 } : null }));
+      if (col) group(b, parts, col, true);
+    });
+    if (gdpr && p === count - 1) s.body.append(gdpr);
+    root.append(s.el);
+    sheets.push(root);
+  }
+  host.replaceChildren();
+  const describe = (f) => f.map((page) => page.map((x) => `${x.unit.key}/${x.from}-${x.to}`).join(' ')).join(' | ');
+  return { sheets, count, hasGhosts: b.hasGhosts, signature: `${describe(flows[0])} || ${describe(flows[1])}` };
+}

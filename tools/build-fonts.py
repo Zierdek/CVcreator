@@ -26,7 +26,7 @@ FAMILIES = [
     ("libertinus", "Libertinus Serif", "libertinus-serif", 400, 600),
     ("stix", "STIX Two Text", "stix-two-text", 400, 600),
     ("garamond", "EB Garamond", "eb-garamond", 400, 600),
-    ("public", "Public Sans", "public-sans", 400, 600),
+    ("arimo", "Arimo", "arimo", 400, 700),
     ("fira", "Fira Sans", "fira-sans", 400, 600),
     ("opensans", "Open Sans", "open-sans", 400, 600),
 ]
