@@ -17,6 +17,8 @@
   -webkit-text-size-adjust: none;
   text-size-adjust: none;
   hyphens: manual;
+  -webkit-print-color-adjust: exact; /* keep backgrounds when printing with Ctrl+P */
+  print-color-adjust: exact;
 }
 
 .cv *,

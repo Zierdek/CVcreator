@@ -1,6 +1,10 @@
 /*
  * Writes the finished pages as a PDF: real text with embedded fonts, no picture of the page.
  * Every letter is placed where the browser put it, so the file matches the preview.
+ *
+ * Decoration is read from the page as well, so a template needs no code here. Drawn are:
+ * background-color, border (solid), border-radius, and icons made of <path>, <circle> and <rect>.
+ * Not drawn: gradients, shadows, see-through colours, ::before and ::after, z-index, transforms.
  */
 
 import { Ttf } from './ttf.js';
@@ -126,6 +130,125 @@ function readRuns(sheet) {
   return runs;
 }
 
+/* ---------- shapes ---------- */
+
+// Colour operands of a CSS colour, or null when there is nothing to paint.
+const paint = (css) => {
+  const c = css.match(/[\d.]+/g);
+  return !c || c[3] === '0' ? null : c.slice(0, 3).map((v) => num(v / 255)).join(' ');
+};
+
+// Outline of a box with rounded corners. r: [horizontal, vertical] radius of each corner,
+// clockwise from the top left. `at` turns a point of the page into PDF coordinates.
+const ROUND = 0.5523; // how far curve handles reach to look like a quarter of an ellipse
+function boxPath(x, y, w, h, r, at) {
+  const fit = Math.min(1, ...[[w, r[0][0] + r[1][0]], [w, r[3][0] + r[2][0]], [h, r[0][1] + r[3][1]], [h, r[1][1] + r[2][1]]]
+    .map(([side, sum]) => (sum > 0 ? side / sum : 1)));
+  const [tl, tr, br, bl] = r.map(([a, b]) => [Math.max(0, a * fit), Math.max(0, b * fit)]);
+  if (![...tl, ...tr, ...br, ...bl].some(Boolean)) return `${at(x, y)} m ${at(x + w, y)} l ${at(x + w, y + h)} l ${at(x, y + h)} l h`;
+  const k = 1 - ROUND;
+  const curve = (...p) => `${at(p[0], p[1])} ${at(p[2], p[3])} ${at(p[4], p[5])} c`;
+  return [
+    `${at(x + tl[0], y)} m ${at(x + w - tr[0], y)} l`,
+    curve(x + w - tr[0] * k, y, x + w, y + tr[1] * k, x + w, y + tr[1]),
+    `${at(x + w, y + h - br[1])} l`,
+    curve(x + w, y + h - br[1] * k, x + w - br[0] * k, y + h, x + w - br[0], y + h),
+    `${at(x + bl[0], y + h)} l`,
+    curve(x + bl[0] * k, y + h, x, y + h - bl[1] * k, x, y + h - bl[1]),
+    `${at(x, y + tl[1])} l`,
+    curve(x, y + tl[1] * k, x + tl[0] * k, y, x + tl[0], y),
+    'h',
+  ].join(' ');
+}
+
+const SIDES = ['Top', 'Right', 'Bottom', 'Left'];
+const CORNERS = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'];
+const borderOf = (cs) => SIDES.map((s) => (cs[`border${s}Style`] === 'none' ? 0 : parseFloat(cs[`border${s}Width`]) || 0));
+const radiiOf = (cs, r) => CORNERS.map((c) => {
+  const [a, b = a] = cs[`border${c}Radius`].split(' ');
+  return [[a, r.width], [b, r.height]].map(([v, side]) => (v.endsWith('%') ? (parseFloat(v) / 100) * side : parseFloat(v)));
+});
+// the same corners on the inner side of a border
+const inner = (r, [t, right, b, l], k = 1) => [[l, t], [right, t], [right, b], [l, b]].map(([dx, dy], i) => [r[i][0] - dx * k, r[i][1] - dy * k]);
+
+// Background and border of one element.
+function boxOps(cs, r, x, y, at) {
+  const radii = radiiOf(cs, r);
+  let ops = '';
+  const fill = paint(cs.backgroundColor);
+  if (fill) ops += `${fill} rg ${boxPath(x, y, r.width, r.height, radii, at)} f\n`;
+  const [t, right, b, l] = borderOf(cs);
+  if (!t && !right && !b && !l) return ops;
+  const colors = SIDES.map((s) => paint(cs[`border${s}Color`]));
+  if (t === right && t === b && t === l && colors.every((c) => c === colors[0])) {
+    if (colors[0]) {
+      ops += `${colors[0]} RG ${num(t * PT)} w ${boxPath(x + t / 2, y + t / 2, r.width - t, r.height - t, inner(radii, [t, t, t, t], 0.5), at)} S\n`;
+    }
+    return ops;
+  }
+  const square = [[0, 0], [0, 0], [0, 0], [0, 0]];
+  [[x, y, r.width, t], [x + r.width - right, y, right, r.height], [x, y + r.height - b, r.width, b], [x, y, l, r.height]].forEach((s, i) => {
+    if (colors[i] && s[2] && s[3]) ops += `${colors[i]} rg ${boxPath(...s, square, at)} f\n`;
+  });
+  return ops;
+}
+
+// An icon: <path> with the commands M L H V C S Z (either case), <circle> and <rect>.
+function iconOps(svg, left, top, at) {
+  const box = svg.viewBox.baseVal;
+  const scale = svg.getBoundingClientRect().width / box.width;
+  const to = (x, y) => at(left + (x - box.x) * scale, top + (y - box.y) * scale);
+  let ops = '';
+  for (const el of svg.children) {
+    const cs = getComputedStyle(el);
+    const get = (name) => parseFloat(el.getAttribute(name)) || 0;
+    let path;
+    if (el.tagName === 'circle') {
+      const r = get('r');
+      path = boxPath(get('cx') - r, get('cy') - r, 2 * r, 2 * r, Array(4).fill([r, r]), to);
+    } else if (el.tagName === 'rect') {
+      path = boxPath(get('x'), get('y'), get('width'), get('height'), Array(4).fill([get('rx'), get('rx')]), to);
+    } else {
+      path = iconPath(el.getAttribute('d'), to);
+    }
+    const fill = cs.fill === 'none' ? null : paint(cs.fill);
+    const stroke = cs.stroke === 'none' ? null : paint(cs.stroke);
+    if (fill) ops += `${fill} rg ${path} f\n`;
+    if (stroke) ops += `${stroke} RG ${num(parseFloat(cs.strokeWidth) * scale * PT)} w ${cs.strokeLinecap === 'round' ? 1 : 0} J ${cs.strokeLinejoin === 'round' ? 1 : 0} j ${path} S\n`;
+  }
+  return ops;
+}
+function iconPath(d, to) {
+  let x = 0; let y = 0; let x0 = 0; let y0 = 0;
+  let handle = null; // where the last curve came from, for S
+  const out = [];
+  for (const [, cmd, rest] of d.matchAll(/([a-z])([^a-z]*)/gi)) {
+    const n = (rest.match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).map(Number);
+    const up = cmd.toUpperCase();
+    const rel = cmd !== up;
+    const size = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Z: 0 }[up];
+    if (size === undefined) throw new Error(`Icon path command ${cmd}`);
+    if (!size) { out.push('h'); x = x0; y = y0; }
+    for (let i = 0; size && i < n.length; i += size) {
+      const a = n.slice(i, i + size);
+      const px = (k) => a[k] + (rel ? x : 0);
+      const py = (k) => a[k] + (rel ? y : 0);
+      const curve = up === 'C' || up === 'S';
+      if (curve) {
+        const first = up === 'C' ? [px(0), py(1)] : handle ? [2 * x - handle[0], 2 * y - handle[1]] : [x, y];
+        handle = [px(size - 4), py(size - 3)];
+        out.push(`${to(...first)} ${to(...handle)} ${to(px(size - 2), py(size - 1))} c`);
+      } else {
+        handle = null;
+      }
+      const next = up === 'H' ? [px(0), y] : up === 'V' ? [x, py(0)] : [px(size - 2), py(size - 1)];
+      [x, y] = next;
+      if (up === 'M' && !i) { x0 = x; y0 = y; out.push(`${to(x, y)} m`); } else if (!curve) out.push(`${to(x, y)} l`);
+    }
+  }
+  return out.join(' ');
+}
+
 /* ---------- the file ---------- */
 
 class Pdf {
@@ -213,10 +336,9 @@ async function addFont(pdf, font, index) {
   pdf.set(font.id, `<< /Type /Font /Subtype /Type0 /BaseFont /${name} /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${toUnicode} 0 R >>`);
 }
 
-// The photo exactly as it is cropped on the page, at print resolution.
-async function photoJpeg(img) {
+// The photo exactly as it is cropped on the page, at print resolution. box: its size without a border.
+async function photoJpeg(img, box) {
   await img.decode();
-  const box = img.getBoundingClientRect();
   const scale = Math.min(3.6, Math.max(1, img.naturalWidth / box.width));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(box.width * scale);
@@ -288,12 +410,36 @@ export async function makePdf(sheets, { title }) {
       }
     };
 
-    for (const img of sheet.querySelectorAll('img')) {
-      const r = img.getBoundingClientRect();
-      const jpg = await photoJpeg(img);
+    // Shapes and photos first, in page order; all text goes on top of them.
+    const at = (x, y) => `${num(x * PT)} ${num(H - y * PT)}`;
+    const decorate = (more) => {
+      if (!more) return;
+      if (open !== 'artifact') {
+        if (open) ops += 'EMC\n';
+        ops += '/Artifact BMC\n'; // screen readers skip it
+        open = 'artifact';
+      }
+      ops += more;
+    };
+    for (const el of sheet.querySelectorAll('*')) {
+      if (el.ownerSVGElement) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const x = r.left - origin.left;
+      const y = r.top - origin.top;
+      if (el.tagName === 'svg') { decorate(iconOps(el, x, y, at)); continue; }
+      decorate(boxOps(cs, r, x, y, at));
+      if (el.tagName !== 'IMG') continue;
+      const [t, right, b, l] = borderOf(cs);
+      const box = { left: x + l, top: y + t, width: r.width - l - right, height: r.height - t - b };
+      const radii = inner(radiiOf(cs, r), [t, right, b, l]);
+      const jpg = await photoJpeg(el, box);
       const id = await pdf.stream(`/Type /XObject /Subtype /Image /Width ${jpg.w} /Height ${jpg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`, jpg.bytes, false);
-      begin(img, 'Figure');
-      ops += `q ${num(r.width * PT)} 0 0 ${num(r.height * PT)} ${num((r.left - origin.left) * PT)} ${num(H - (r.bottom - origin.top) * PT)} cm /I${images.length} Do Q\n`;
+      begin(el, 'Figure');
+      const clip = radii.some(([a]) => a > 0) ? `${boxPath(box.left, box.top, box.width, box.height, radii, at)} W n ` : '';
+      ops += `q ${clip}${num(box.width * PT)} 0 0 ${num(box.height * PT)} ${num(box.left * PT)} ${num(H - (box.top + box.height) * PT)} cm /I${images.length} Do Q\n`;
       images.push(id);
     }
 
