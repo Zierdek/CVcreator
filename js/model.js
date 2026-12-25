@@ -72,6 +72,24 @@ export const TEMPLATES = [
     font: 'garamond', d: { mx: 19, my: 15, size: 11, lead: 1.2, gap: 5.6 },
   },
   {
+    id: 'academic', name: 'Akademicki', desc: 'Najpierw uczelnia lub firma, linia pod każdym nagłówkiem',
+    rules: 'under', first: 'org', photo: 'right', bullet: '•', gaps: { entry: 0.5, below: 1.4, desc: 0.7, bullet: 0.35 },
+    styles: { heading: { u: true }, title: { b: false, i: true }, org: { b: true } },
+    font: 'stix', d: { mx: 20, my: 16, size: 10.5, lead: 1.24, gap: 5 },
+  },
+  {
+    id: 'symmetric', name: 'Symetryczny', desc: 'Nagłówek na środku, pod nim dwie równe kolumny',
+    cols: 2, equal: true, side: 'left', over: true, rules: 'between', photo: 'center', dates: 'under',
+    place: { summary: 'side', education: 'side', courses: 'side' }, styles: { name: { b: false } }, gaps: { line: 0.6 },
+    font: 'arimo', d: { mx: 17, my: 15, size: 10, lead: 1.34, gap: 6 },
+  },
+  {
+    id: 'monogram', name: 'Monogram', desc: 'Inicjały, stanowiska po lewej stronie osi, opisy po prawej',
+    monogram: true, heading: 'beside', entry: 'split', photo: 'right', headFont: 'garamond',
+    styles: { heading: { b: false }, name: { b: false } }, gaps: { entry: 0.7, below: 1.4 },
+    font: 'fira', d: { mx: 17, my: 16, size: 10, lead: 1.32, gap: 5.4 },
+  },
+  {
     id: 'sidebar', name: 'Pasek', desc: 'Ciemna kolumna na całą wysokość, zdjęcie do krawędzi',
     group: 'graphic', color: '#22394f', cols: 2, side: 'left', contact: 'section', labels: true, photo: 'column',
     fill: { side: 'accent' }, rules: 'under', gdpr: 'main', gaps: { below: 2.2, line: 1.2 },
@@ -82,6 +100,28 @@ export const TEMPLATES = [
     group: 'graphic', color: '#2b6a6c', cols: 2, over: true, contact: 'section',
     fill: { page: 'wash' }, gaps: { entry: 0.7, below: 1.4, line: 0.8 },
     font: 'fira', d: { mx: 10, my: 10, size: 10, lead: 1.29, gap: 3.6, sideW: 62 },
+  },
+  {
+    id: 'banner', name: 'Baner', desc: 'Kolorowy pas na całą szerokość, zdjęcie zachodzi na jego krawędź',
+    group: 'graphic', color: '#a3452f', cols: 2, over: true, photo: 'column', rules: 'under',
+    fill: { head: 'accent' }, gaps: { below: 2, line: 0.8 },
+    font: 'opensans', d: { mx: 15, my: 14, size: 10, lead: 1.3, gap: 5.2, sideW: 52 },
+  },
+  {
+    id: 'timeline', name: 'Oś czasu', desc: 'Pionowa linia z punktem przy każdym wpisie, daty z lewej',
+    group: 'graphic', color: '#2f5f9e', axis: true, dates: 'margin', dateCol: 11.6, gaps: { entry: 0.66, below: 1 },
+    font: 'fira', d: { mx: 17, my: 13, size: 10, lead: 1.28, gap: 4.2 },
+  },
+  {
+    id: 'icons', name: 'Ikony', desc: 'Ikona przy każdej sekcji i przy danych kontaktowych',
+    group: 'graphic', color: '#5b4a87', icons: true, photo: 'right', fill: { contact: 'tint' }, gaps: { below: 0.8, entry: 0.6 },
+    font: 'opensans', d: { mx: 16, my: 13, size: 10, lead: 1.28, gap: 4.4 },
+  },
+  {
+    id: 'pastel', name: 'Pastelowy', desc: 'Jasna kolumna boczna, okrągłe zdjęcie, nagłówki w polach',
+    group: 'graphic', color: '#e9b4a6', cols: 2, contact: 'section', photo: 'column', gdpr: 'main',
+    fill: { side: 'tint', heading: 'accent' }, gaps: { below: 2, line: 0.8 },
+    font: 'fira', d: { mx: 13, my: 14, size: 10, lead: 1.34, gap: 5.6, sideW: 52 },
   },
 ].map((t) => ({ ...TRAITS, ...t, gaps: { ...TRAITS.gaps, ...t.gaps } }));
 export const tplById = (id) => TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];

@@ -607,6 +607,227 @@
   padding-left: var(--label);
 }
 
+/* ---------- Akademicki: school or company first, a line under every heading ---------- */
+
+.tpl-academic {
+  --photo-w: 25mm;
+  --photo-h: 32mm;
+  --rule: #555;
+}
+
+.tpl-academic .who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 8mm;
+}
+
+.tpl-academic h1 {
+  font-size: 2.5em;
+  line-height: 1.1;
+}
+
+.tpl-academic .role {
+  font-size: 1.25em;
+  font-style: italic;
+}
+
+.tpl-academic .contact {
+  --contact-gap: 2mm;
+  flex: 0 0 100%;
+  margin-top: var(--contact-gap);
+  padding-top: 2mm;
+  border-top: 0.6mm solid var(--ink);
+}
+
+.tpl-academic .contact .ci {
+  margin-right: 1.8em;
+}
+
+.tpl-academic h2 {
+  font-size: 1.05em;
+}
+
+.tpl-academic .then {
+  display: block;
+}
+
+.tpl-academic.rules-under .h2 {
+  padding-bottom: 0.7mm;
+}
+
+.tpl-academic .photo-box {
+  position: absolute;
+  top: 0;
+}
+
+.tpl-academic .photo-right .photo-box {
+  right: 0;
+}
+
+.tpl-academic .photo-left .photo-box {
+  left: 0;
+}
+
+.tpl-academic .photo-right .who {
+  padding-right: calc(var(--photo-w) + 6mm);
+}
+
+.tpl-academic .photo-left .who {
+  padding-left: calc(var(--photo-w) + 6mm);
+}
+
+/* ---------- Symetryczny: everything on one axis, two equal columns with a line between them ---------- */
+
+.tpl-symmetric {
+  --pad: 7mm;
+  --photo-w: 24mm;
+  --photo-h: 30mm;
+}
+
+.tpl-symmetric .body {
+  grid-template-rows: auto auto; /* the line is as long as the longer column */
+  align-content: start;
+}
+
+.tpl-symmetric .cv-head {
+  padding-bottom: 5mm;
+  border-bottom: 0.27mm solid #b4b4b4;
+  text-align: center;
+}
+
+.tpl-symmetric .top {
+  margin-bottom: 0;
+}
+
+.tpl-symmetric .top ~ .col {
+  padding-top: 5mm;
+}
+
+.tpl-symmetric .photo-box {
+  width: var(--photo-w);
+  margin: 0 auto 3.5mm;
+}
+
+.tpl-symmetric h1 {
+  font-size: 3em;
+  line-height: 1.05;
+}
+
+.tpl-symmetric h2 {
+  text-align: center;
+}
+
+.tpl-symmetric .role {
+  --role-gap: 1mm;
+  margin-top: var(--role-gap);
+}
+
+.tpl-symmetric .contact {
+  --contact-gap: 2.4mm;
+  margin-top: var(--contact-gap);
+  text-wrap: balance;
+}
+
+.tpl-symmetric .contact .ci {
+  margin: 0 0.9em;
+}
+
+/* ---------- Monogram: the initials, then titles left of an axis and the text right of it ---------- */
+
+.tpl-monogram {
+  --label: 60mm;
+  --axis: 8mm; /* between the two halves */
+  --photo-w: 26mm;
+  --photo-h: 33mm;
+}
+
+.tpl-monogram .cv-head {
+  min-height: 26mm;
+  padding-left: var(--label);
+}
+
+.tpl-monogram .monogram {
+  top: -1.5mm;
+  left: 0;
+  width: calc(var(--label) - var(--axis));
+  color: var(--ink);
+  font-family: var(--fh);
+  font-size: 26mm;
+  line-height: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tpl-monogram h1 {
+  font-size: 2.8em;
+  line-height: 1.05;
+}
+
+.tpl-monogram .role {
+  --role-gap: 1.4mm;
+  margin-top: var(--role-gap);
+}
+
+.tpl-monogram .contact {
+  --contact-gap: 3mm;
+  margin-top: var(--contact-gap);
+}
+
+.tpl-monogram .contact .ci {
+  margin-right: 1.4em;
+}
+
+.tpl-monogram .photo-box {
+  position: absolute;
+  top: 0;
+}
+
+.tpl-monogram .photo-right .photo-box {
+  right: 0;
+}
+
+.tpl-monogram .photo-right .who {
+  padding-right: calc(var(--photo-w) + 6mm);
+}
+
+.tpl-monogram .photo-left .photo-box {
+  left: calc(var(--label) - var(--axis) - var(--photo-w));
+}
+
+.tpl-monogram .photo-left .monogram {
+  right: 0;
+  left: auto;
+}
+
+.tpl-monogram .photo-left .who {
+  padding-right: 34mm;
+}
+
+.tpl-monogram .h2,
+.tpl-monogram .head {
+  width: calc(var(--label) - var(--axis));
+  text-align: right;
+}
+
+.tpl-monogram .head {
+  width: auto;
+  padding-right: var(--axis);
+}
+
+.tpl-monogram h2 {
+  font-size: 1.45em;
+  line-height: 1.1;
+}
+
+.tpl-monogram h3,
+.tpl-monogram .when {
+  display: block;
+  min-width: 0;
+  text-align: right;
+}
+
 /* ---------- Pasek: a dark side column down the whole page, the photo edge to edge ---------- */
 
 .tpl-sidebar {
@@ -695,6 +916,302 @@
   --role-gap: 1.2mm;
   margin-top: var(--role-gap);
   font-size: 1.25em;
+}
+
+/* ---------- Baner: a band of colour across the page, the photo over its lower edge ---------- */
+
+.tpl-banner {
+  --pad: 6mm;
+  --photo-w: 40mm;
+  --photo-h: 49mm;
+  --rise: 31mm; /* how much of the photo is on the band */
+}
+
+.tpl-banner .cv-head {
+  position: static; /* so that the photo is painted over it */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44mm;
+  margin: calc(-1 * var(--my)) calc(-1 * var(--mx)) 0;
+  padding: 10mm var(--mx) 9mm;
+}
+
+.tpl-banner .photo-below {
+  padding-right: calc(var(--mx) + var(--side) + 2 * var(--pad));
+}
+
+.tpl-banner.side-left .photo-below {
+  padding-right: var(--mx);
+  padding-left: calc(var(--mx) + var(--side) + 2 * var(--pad));
+}
+
+.tpl-banner .photo-box {
+  width: var(--photo-w);
+  margin-top: calc(-1 * (var(--rise) + var(--gap)));
+}
+
+.tpl-banner .photo {
+  border: 1.5mm solid #fff;
+}
+
+.tpl-banner h1 {
+  font-size: 2.9em;
+  line-height: 1.08;
+}
+
+.tpl-banner .role {
+  --role-gap: 1.4mm;
+  margin-top: var(--role-gap);
+  font-size: 1.3em;
+}
+
+.tpl-banner .contact {
+  --contact-gap: 4mm;
+  margin-top: var(--contact-gap);
+}
+
+.tpl-banner .contact .ci {
+  margin-right: 1.8em;
+}
+
+.tpl-banner.rules-under .h2 {
+  padding-bottom: 2mm;
+}
+
+.tpl-banner .h2 .rule {
+  right: auto;
+  width: 11mm;
+  height: 0.9mm;
+  background-color: var(--accent);
+}
+
+/* ---------- Oś czasu: a line down the page, a ring at every section, a dot at every entry ---------- */
+
+.tpl-timeline {
+  --gut: 7mm; /* from the line to the text */
+  --photo-w: 24mm;
+  --photo-h: 29mm;
+}
+
+.tpl-timeline .sec,
+.tpl-timeline .h2 {
+  position: relative;
+}
+
+.tpl-timeline .axis {
+  top: calc(-1 * var(--up));
+  bottom: 0;
+  left: calc(-1 * var(--gut) - 0.3mm);
+  width: 0.6mm;
+  background-color: var(--pale);
+}
+
+.tpl-timeline .starts .axis {
+  top: 2.5mm;
+}
+
+.tpl-timeline .dot {
+  top: calc(0.5em * var(--lead) - 1.6mm);
+  left: calc(-1 * (var(--gut) + var(--si, 0mm) + var(--ii, 0mm)) - 1.6mm);
+  width: 3.2mm;
+  height: 3.2mm;
+  border: 0.6mm solid #fff;
+  border-radius: 50%;
+  background-color: var(--accent);
+}
+
+.tpl-timeline .h2 .dot {
+  top: calc(0.625em - 2.3mm);
+  left: calc(-1 * (var(--gut) + var(--si, 0mm)) - 2.3mm);
+  width: 4.6mm;
+  height: 4.6mm;
+  border: 1.1mm solid var(--accent);
+  background-color: #fff;
+}
+
+.tpl-timeline .ghost .dot {
+  border-color: var(--ghost, #a0a0a0);
+  background-color: #fff;
+}
+
+.tpl-timeline .ghost.head .dot {
+  border-color: #fff;
+  background-color: var(--ghost, #a0a0a0);
+}
+
+.tpl-timeline .when {
+  right: calc(100% + var(--gut) + var(--si, 0mm) + var(--ii, 0mm) + 4mm);
+  left: auto;
+  text-align: right;
+}
+
+.tpl-timeline h1 {
+  color: var(--ink);
+  font-size: 2.8em;
+  line-height: 1.05;
+}
+
+.tpl-timeline h2 {
+  font-size: 1.3em;
+}
+
+.tpl-timeline .role {
+  --role-gap: 1.2mm;
+  margin-top: var(--role-gap);
+  font-size: 1.25em;
+}
+
+.tpl-timeline .contact {
+  --contact-gap: 3mm;
+  margin-top: var(--contact-gap);
+}
+
+.tpl-timeline .contact .ci {
+  margin-right: 1.6em;
+}
+
+.tpl-timeline .photo-box {
+  position: absolute;
+  top: 0;
+}
+
+.tpl-timeline .photo-left .photo-box {
+  left: calc(-1 * (var(--gut) + 4mm + var(--photo-w)));
+}
+
+.tpl-timeline .photo-right .photo-box {
+  right: 0;
+}
+
+.tpl-timeline .photo-right .who {
+  padding-right: calc(var(--photo-w) + 6mm);
+}
+
+/* ---------- Ikony: icons in a column of their own, contact details in a coloured strip ---------- */
+
+.tpl-icons {
+  --gut: 14mm;
+  --photo-w: 27mm;
+  --photo-h: 30mm;
+}
+
+.tpl-icons .main {
+  padding-left: var(--gut);
+}
+
+.tpl-icons .cv-head {
+  margin-left: calc(-1 * var(--gut));
+}
+
+.tpl-icons .h2 {
+  position: relative;
+}
+
+.tpl-icons .badge {
+  top: calc(0.625em - 4.3mm);
+  left: calc(-1 * (var(--gut) + var(--si, 0mm)));
+  width: 8.6mm;
+  height: 8.6mm;
+  border-radius: 50%;
+}
+
+.tpl-icons .badge .icon {
+  width: 5mm;
+  height: 5mm;
+  margin: 1.8mm;
+}
+
+.tpl-icons h1 {
+  font-size: 2.8em;
+  line-height: 1.08;
+}
+
+.tpl-icons .role {
+  --role-gap: 1.2mm;
+  margin-top: var(--role-gap);
+  color: var(--ink);
+  font-size: 1.25em;
+}
+
+.tpl-icons h2 {
+  font-size: 1.3em;
+}
+
+.tpl-icons .contact {
+  --contact-gap: 4mm;
+  margin-top: var(--contact-gap);
+  padding: 2.4mm 4mm 1.2mm;
+  border-radius: 1.5mm;
+}
+
+.tpl-icons .contact .ci {
+  display: inline-flex;
+  margin: 0 1.8em 1.2mm 0;
+}
+
+.tpl-icons .contact .icon {
+  margin: calc((var(--lead) * 1em - 1.3em) / 2) 0.5em 0 0;
+  color: var(--ink);
+}
+
+.tpl-icons .photo {
+  border-radius: 2mm;
+}
+
+.tpl-icons .photo-box {
+  position: absolute;
+  top: 0;
+}
+
+.tpl-icons .photo-right .photo-box {
+  right: 0;
+}
+
+.tpl-icons .photo-left .photo-box {
+  left: 0;
+}
+
+.tpl-icons .photo-right .who {
+  padding-right: calc(var(--photo-w) + 6mm);
+}
+
+.tpl-icons .photo-left .who {
+  padding-left: calc(var(--photo-w) + 6mm);
+}
+
+/* ---------- Pastelowy: a light side column, a round photo, headings in coloured boxes ---------- */
+
+.tpl-pastel {
+  --pad: 6mm;
+  --photo-w: 38mm;
+  --photo-h: 38mm;
+}
+
+.tpl-pastel .photo-box {
+  width: var(--photo-w);
+  margin: 0 auto;
+}
+
+.tpl-pastel .photo {
+  border-radius: 50%;
+}
+
+.tpl-pastel h1 {
+  font-size: 2.8em;
+  line-height: 1.05;
+}
+
+.tpl-pastel .role {
+  --role-gap: 1.4mm;
+  margin-top: var(--role-gap);
+  font-size: 1.3em;
+}
+
+.tpl-pastel h2 {
+  padding: 1.1mm 3mm;
+  border-radius: 1.4mm;
+  font-size: 1.12em;
 }
 
 /* ---------- the user's text styles ---------- */
