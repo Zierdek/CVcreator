@@ -499,6 +499,157 @@
   padding-left: 1em;
 }
 
+/* ---------- Rubryki: headings in a column on the left, thin lines between sections ---------- */
+
+.tpl-rubrics {
+  --label: 40mm;
+  --photo-w: 24mm;
+  --photo-h: 30mm;
+}
+
+.tpl-rubrics .sec {
+  position: relative;
+  padding-top: calc(0.42 * var(--gap));
+}
+
+.tpl-rubrics .cv-head {
+  padding-bottom: 1mm;
+}
+
+.tpl-rubrics h1 {
+  font-size: 3em;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.tpl-rubrics .role {
+  --role-gap: 1.2mm;
+  margin-top: var(--role-gap);
+  font-size: 1.3em;
+}
+
+.tpl-rubrics h2 {
+  padding-right: 5mm;
+  font-size: 1em;
+  line-height: var(--lead);
+  text-wrap: wrap;
+}
+
+.tpl-rubrics .contact .ci {
+  margin-right: 1.8em;
+}
+
+.tpl-rubrics .photo-box {
+  position: absolute;
+  top: 0;
+}
+
+.tpl-rubrics .photo-right .photo-box {
+  right: 0;
+}
+
+.tpl-rubrics .photo-left .photo-box {
+  left: 0;
+}
+
+.tpl-rubrics .photo-right .who {
+  padding-right: calc(var(--photo-w) + 6mm);
+}
+
+.tpl-rubrics .photo-left .who {
+  padding-left: var(--label);
+}
+
+/* ---------- Pasek: a dark side column down the whole page, the photo edge to edge ---------- */
+
+.tpl-sidebar {
+  --pad: 7mm;
+}
+
+.tpl-sidebar h1 {
+  font-size: 2.7em;
+  line-height: 1.08;
+}
+
+.tpl-sidebar .role {
+  --role-gap: 1.6mm;
+  margin-top: var(--role-gap);
+  color: var(--ink);
+  font-size: 1.25em;
+}
+
+.tpl-sidebar .main h2 {
+  font-size: 1.3em;
+}
+
+.tpl-sidebar .side h2 {
+  font-size: 1.1em;
+}
+
+.tpl-sidebar .photo-box {
+  margin: calc(-1 * var(--my)) calc(-1 * var(--mx)) 0 calc(-1 * var(--pad));
+}
+
+.tpl-sidebar.side-left .photo-box {
+  margin: calc(-1 * var(--my)) calc(-1 * var(--pad)) 0 calc(-1 * var(--mx));
+}
+
+.tpl-sidebar .photo {
+  width: 100%;
+  height: 72mm;
+}
+
+/* ---------- Karty: every section is a white card on a barely coloured page ---------- */
+
+.tpl-cards {
+  --pad: 2mm;
+  --in: 5mm; /* inside a card */
+}
+
+.tpl-cards .cv-head,
+.tpl-cards .sec {
+  padding: var(--in);
+  border-radius: 3mm;
+  background-color: #fff;
+  --ghost: #a0a0a0;
+}
+
+.tpl-cards .sec {
+  padding: 3.4mm var(--in) 3.8mm calc(var(--in) + var(--si, 0mm));
+}
+
+.tpl-cards .cv-head {
+  display: flex;
+  align-items: center;
+  gap: 7mm;
+}
+
+.tpl-cards .who {
+  flex: 1;
+  min-width: 0;
+}
+
+.tpl-cards .photo-right .photo-box {
+  order: 1;
+}
+
+.tpl-cards .photo {
+  --photo-w: 26mm;
+  --photo-h: 30mm;
+  border-radius: 2mm;
+}
+
+.tpl-cards h1 {
+  color: var(--ink);
+  font-size: 2.6em;
+}
+
+.tpl-cards .role {
+  --role-gap: 1.2mm;
+  margin-top: var(--role-gap);
+  font-size: 1.25em;
+}
+
 /* ---------- the user's text styles ---------- */
 
 .name-b h1, .heading-b h2, .title-b h3 { font-weight: 700; }

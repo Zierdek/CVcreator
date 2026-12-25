@@ -58,6 +58,24 @@ export const TEMPLATES = [
     head: 'row', entry: 'line', bullet: '•', lists: 'inline', minLead: 1.15, gaps: { entry: 0.5, below: 0.7, desc: 0.4, bullet: 0.2 },
     font: 'stix', d: { mx: 17, my: 14, size: 10, lead: 1.24, gap: 4 },
   },
+  {
+    id: 'rubrics', name: 'Rubryki', desc: 'Nagłówki po lewej, treść po prawej, linie między sekcjami',
+    heading: 'beside', rules: 'above', contact: 'line', photo: 'right', bullet: '•',
+    styles: { name: { b: false }, org: { i: true } }, gaps: { section: 0.56, entry: 0.42, line: 0.2, desc: 0.7, bullet: 0.4 },
+    font: 'garamond', d: { mx: 19, my: 15, size: 11, lead: 1.2, gap: 5.6 },
+  },
+  {
+    id: 'sidebar', name: 'Pasek', desc: 'Ciemna kolumna na całą wysokość, zdjęcie do krawędzi',
+    group: 'graphic', color: '#22394f', cols: 2, side: 'left', contact: 'section', labels: true, photo: 'column',
+    fill: { side: 'accent' }, rules: 'under', gdpr: 'main', gaps: { below: 2.2, line: 1.2 },
+    font: 'opensans', d: { mx: 12, my: 14, size: 10, lead: 1.32, gap: 6, sideW: 51 },
+  },
+  {
+    id: 'cards', name: 'Karty', desc: 'Każda sekcja na osobnej karcie, lekko barwiona strona',
+    group: 'graphic', color: '#2b6a6c', cols: 2, over: true, contact: 'section',
+    fill: { page: 'wash' }, gaps: { entry: 0.7, below: 1.4, line: 0.8 },
+    font: 'fira', d: { mx: 10, my: 10, size: 10, lead: 1.29, gap: 3.6, sideW: 62 },
+  },
 ].map((t) => ({ ...TRAITS, ...t, gaps: { ...TRAITS.gaps, ...t.gaps } }));
 export const tplById = (id) => TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
 export const tplOf = (state) => tplById(state.template);
