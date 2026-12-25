@@ -1,2055 +1,1234 @@
 /*
- * The CV page: A4, shared base + 12 templates.
- * Each template sets its own typefaces through --f-head / --f-body and its own colour
- * through --accent. Choices from the "Wygląd" tab arrive as inline custom properties
- * (fonts, colour), classes (placement) and data attributes (text style): see the end of the file.
+ * The CV on paper: first what all templates share, then a block for each template (.tpl-<id>).
+ * The simple templates use text and thin lines only. The graphic ones add colour, backgrounds and icons.
+ *
+ * What a template consists of is in TEMPLATES (js/model.js); its traits arrive here as classes on .cv.
+ * Lengths are print units; --size, --lead, --mx, --my, --side come from js/render.js, and the colours
+ * (--accent, --ink, --on, --tint, --wash and so on) from js/color.js.
+ *
+ * js/pdf.js copies backgrounds, borders, rounded corners and svg icons into the file. It does not know
+ * gradients, shadows, transparency, transforms, ::before and ::after.
+ * Vertical space may come from the gaps in js/model.js, or from padding and borders of .sec and of the
+ * texts themselves: the pagination does not see margins.
  */
 
-@page {
-  size: A4;
-  margin: 0;
-}
-
 .cv {
-  --accent: #1f3a5f;
-  --accent-soft: color-mix(in srgb, var(--accent) 9%, #fff);
-  --accent-mid: color-mix(in srgb, var(--accent) 32%, #fff);
-  --accent-deep: color-mix(in srgb, var(--accent) 72%, #000);
-  --ink: #1c2028;
-  --ink-soft: #5d6673;
-  --ink-faint: #979fab;
-  --rule: #e1e4e9;
-  --f-body: Inter, 'Segoe UI', Arial, sans-serif;
-  --f-head: var(--f-body);
-
-  position: relative;
-  width: 210mm;
-  min-height: 297mm;
-  padding: 14mm 16mm 12mm;
-  background: #fff;
-  color: var(--ink);
-  font-family: var(--f-body);
-  font-size: 9.4pt;
-  line-height: 1.5;
-  font-variant-numeric: lining-nums;
-  overflow-wrap: break-word;
-  -webkit-print-color-adjust: exact;
+  --pad: 5mm; /* half of the space between two columns */
+  --photo-w: 28mm;
+  --photo-h: 36mm;
+  color: #000;
+  font-family: var(--f);
+  font-size: var(--size);
+  line-height: var(--lead);
+  text-align: left;
+  font-kerning: normal;
+  font-variant-ligatures: none; /* one character = one glyph, see js/pdf.js */
+  text-rendering: geometricPrecision;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  hyphens: manual;
+  -webkit-print-color-adjust: exact; /* keep backgrounds when printing with Ctrl+P */
   print-color-adjust: exact;
-  /* repeat padding (and background) on every printed page */
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
 }
 
-.cv h1,
-.cv h2,
-.cv h3,
-.cv p,
-.cv ul {
+.cv *,
+.cv *::before {
+  box-sizing: border-box;
   margin: 0;
+  padding: 0;
 }
 
 .cv ul {
-  padding: 0;
   list-style: none;
 }
 
-/* ---------- header ---------- */
+.sheet {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: #fff;
+}
 
-.cv-header {
+.body {
+  position: absolute;
+  inset: var(--my) var(--mx);
+}
+
+.col,
+.cv .sec,
+.cv .item,
+.cv ul {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* the user's indent */
+.cv .sec {
+  padding-left: var(--si, 0mm);
+}
+
+.cv .item {
+  padding-left: var(--ii, 0mm);
+}
+
+.cv .u {
+  overflow-wrap: break-word;
+}
+
+/* Browsers give editable text their own rules for breaking lines; the preview has to break like the PDF. */
+.cv [data-path] {
+  overflow-wrap: inherit;
+  line-break: inherit;
+}
+
+.cv .nb {
+  white-space: nowrap;
+}
+
+/* ---------- text ---------- */
+
+.cv h1,
+.cv h2 {
+  font-family: var(--fh);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.cv h1 {
+  font-size: 2.1em;
+  line-height: 1.12;
+}
+
+.cv h2 {
+  color: var(--ink);
+  font-size: 1.2em;
+  line-height: 1.25;
+}
+
+.cv h3 {
+  display: inline;
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.cv .role {
+  font-size: 1.15em;
+  line-height: 1.3;
+}
+
+.cv .para,
+.cv .li,
+.cv .run,
+.cv .gdpr {
+  text-wrap: pretty;
+}
+
+.cv .li {
+  position: relative;
+  padding-left: 1.15em;
+}
+
+.cv .bul {
+  position: absolute;
+  left: 0;
+}
+
+.cv .what {
+  min-width: 0;
+}
+
+.cv .when {
+  flex: none;
+  min-width: var(--when, 0);
+  font-family: var(--fd);
+  font-kerning: none; /* figures stay in line from one entry to the next */
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cv .ci {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.cv .side .u {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- shared by templates with the same traits (js/model.js) ---------- */
+
+/* dates at the right edge */
+.cv .head .what {
+  flex: 1;
+}
+
+.entry-line .head,
+.entry-stacked.dates-right .head > .what {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 7mm;
+}
+
+.entry-stacked.dates-right .head > .what > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* dates in the left margin */
+.dates-margin .main {
+  padding-left: var(--dates);
+}
+
+.dates-margin .head {
+  position: relative;
+}
+
+.dates-margin .when {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * (var(--dates) + var(--si, 0mm) + var(--ii, 0mm)));
+}
+
+.dates-margin h3 {
+  display: block;
+}
+
+/* dates on a line of their own */
+.dates-above .title,
+.dates-above .when,
+.dates-under .head > .what,
+.dates-under .when {
+  display: block;
+  min-width: 0;
+}
+
+/* two columns; the side one is too narrow for a title and a date next to each other */
+.cols-2 .body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  column-gap: calc(2 * var(--pad));
+}
+
+.cols-2.side-left .body {
+  grid-template-columns: var(--side) minmax(0, 1fr);
+}
+
+.cols-2.side-left .side {
+  order: -1;
+}
+
+.cols-2 .side .head > .what,
+.cols-2 .side .when {
+  display: block;
+}
+
+/* a header above both columns */
+.over .body {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.over .top {
+  grid-column: 1 / -1;
+  margin-bottom: var(--gap);
+}
+
+.over .main,
+.over .side {
+  grid-row: 2;
+}
+
+/* headings in a column of their own; --label is its width */
+.cv .beside,
+.cv .split {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  align-items: start;
+}
+
+.cv .sec-body,
+.cv .item-body {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  min-width: 0;
+}
+
+/* the RODO clause under the main column */
+.gdpr-main .main {
+  position: relative;
+}
+
+/* names of the contact details */
+.cv .ci-label {
+  display: block;
+  color: var(--soft, #555);
+  font-size: 0.86em;
+}
+
+/* contact details next to the name */
+.head-row .cv-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6mm;
+}
+
+.head-row .cv-head .who {
+  flex: 1 1 0;
+  min-width: min-content; /* a long surname is never broken; the contact details give way */
+}
+
+.head-row .photo-right .photo-box {
+  order: 3;
+}
+
+.head-row h1 {
+  overflow-wrap: normal;
+}
+
+.cv .gdpr {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  font-size: max(7.5pt, 0.76em);
+  line-height: 1.32;
+  color: #333;
+}
+
+.cv .clip {
+  overflow: hidden;
+}
+
+/* ---------- photo ---------- */
+
+.cv .cv-head {
+  position: relative;
+}
+
+.cv .photo {
+  display: block;
+  width: var(--photo-w);
+  height: var(--photo-h);
+  object-fit: cover;
+  object-position: 50% 30%; /* js/pdf.js crops the same way */
+}
+
+.cv .has-photo {
+  min-height: var(--photo-h);
+}
+
+/*
+ * The usual header: name, title and contact details under each other, the photo next to them. It is
+ * weaker than any .tpl-<id> rule, so a template writes down only what it wants to be different.
+ */
+:where(.head-stack) .role {
+  --role-gap: 1.2mm;
+  margin-top: var(--role-gap);
+}
+
+:where(.head-stack .cv-head) .contact {
+  --contact-gap: 3mm;
+  margin-top: var(--contact-gap);
+}
+
+:where(.head-stack .contact) .ci {
+  margin-right: 1.8em;
+}
+
+:where(.head-stack :is(.photo-left, .photo-right)) .photo-box {
+  position: absolute;
+  top: 0;
+}
+
+:where(.head-stack .photo-right) .photo-box {
+  right: 0;
+}
+
+:where(.head-stack .photo-left) .photo-box {
+  left: 0;
+}
+
+:where(.head-stack .photo-right) .who {
+  padding-right: calc(var(--photo-w) + 6mm);
+}
+
+:where(.head-stack .photo-left) .who {
+  padding-left: calc(var(--photo-w) + 6mm);
+}
+
+/* ---------- colour ---------- */
+
+/*
+ * The colours come from js/color.js. An area filled with one of them says so with a class, and
+ * the text in it, the grey examples and the editing marks follow.
+ */
+.fill-accent { background-color: var(--accent); }
+.fill-tint { background-color: var(--tint); }
+.fill-wash { background-color: var(--wash); }
+
+.on-accent {
+  --ink: var(--on);
+  --soft: var(--on-soft);
+  --rule: var(--on-rule);
+  --ghost: var(--on-ghost);
+  --edit-hover: var(--on-hover);
+  --edit-focus: var(--on-hover);
+  --edit-mark: var(--on-soft);
+  color: var(--on);
+}
+
+.on-tint {
+  --ink: var(--tint-ink);
+  --ghost: var(--tint-ghost);
+  --edit-hover: var(--tint-hover);
+  --edit-focus: var(--tint-hover);
+}
+
+.on-wash {
+  --ghost: var(--wash-ghost);
+}
+
+/* decoration never gets in the way of clicking or selecting text */
+.cv .deco {
+  position: absolute;
+  font-style: normal;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cv .icon {
+  display: block;
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.bg-page {
+  inset: 0;
+}
+
+.bg-side {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: calc(var(--mx) + var(--side) + var(--pad));
+}
+
+.side-left .bg-side {
+  right: auto;
+  left: 0;
+}
+
+.bg-top {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4mm;
+}
+
+.cv .rule {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0.27mm; /* one screen pixel: thinner lines come and go */
+  background-color: var(--rule, #b4b4b4);
+}
+
+.rules-under .h2 {
+  position: relative;
+  padding-bottom: 1.3mm;
+}
+
+.rules-under .h2 .rule {
+  top: auto;
+  bottom: 0;
+}
+
+.rules-between .main {
+  position: relative;
+}
+
+.cv .between {
+  right: calc(-1 * var(--pad));
+  bottom: 0;
+  left: auto;
+  width: 0.27mm;
+  height: auto;
+}
+
+.side-left .between {
+  right: auto;
+  left: calc(-1 * var(--pad));
+}
+
+/* ---------- Klasyczny: one column, serif, centred name ---------- */
+
+.tpl-classic {
+  --photo-w: 26mm;
+  --photo-h: 33mm;
+}
+
+.tpl-classic .cv-head {
+  text-align: center;
+}
+
+.tpl-classic h1 {
+  font-size: 2.15em;
+}
+
+.tpl-classic .role {
+  --role-gap: 0.8mm;
+  margin-top: var(--role-gap);
+}
+
+.tpl-classic .contact {
+  --contact-gap: 2.4mm;
+  margin-top: var(--contact-gap);
+  text-wrap: balance;
+}
+
+.tpl-classic .contact .ci {
+  margin: 0 0.75em;
+}
+
+.tpl-classic .photo-box {
+  position: absolute;
+  top: 0;
+}
+
+.tpl-classic .photo-right .photo-box {
+  right: 0;
+}
+
+.tpl-classic .photo-left .photo-box {
+  left: 0;
+}
+
+.tpl-classic .has-photo .who {
+  padding: 3.5mm calc(var(--photo-w) + 6mm) 0;
+}
+
+/* ---------- Nowoczesny: one column, sans-serif, dates in a narrow left column ---------- */
+
+.tpl-modern h1 {
+  font-size: 2.3em;
+  letter-spacing: -0.005em;
+}
+
+.tpl-modern .role {
+  --role-gap: 1mm;
+  margin-top: var(--role-gap);
+}
+
+.tpl-modern .contact {
+  --contact-gap: 3mm;
+  margin-top: var(--contact-gap);
+}
+
+.tpl-modern .contact .ci {
+  margin-right: 1.6em;
+}
+
+.tpl-modern .photo-box {
+  position: absolute;
+  top: 1mm;
+}
+
+.tpl-modern .photo-left .photo-box {
+  left: calc(-1 * var(--dates));
+}
+
+.tpl-modern .photo-left .who {
+  padding-left: 0; /* the photo stands in the column of the dates */
+}
+
+/* ---------- Dwie kolumny: narrow side column, no background ---------- */
+
+.tpl-twocol h1 {
+  font-size: 2.3em;
+}
+
+.tpl-twocol .role {
+  --role-gap: 1mm;
+  margin-top: var(--role-gap);
+}
+
+.tpl-twocol .photo-box {
+  --photo-w: 32mm;
+  --photo-h: 41mm;
+  margin-top: 1.4mm;
+}
+
+/* ---------- Zwarty: a lot of experience on few pages ---------- */
+
+.tpl-compact {
+  --photo-w: 23mm;
+  --photo-h: 29mm;
+}
+
+.tpl-compact h1 {
+  font-size: 1.95em;
+}
+
+.tpl-compact h2 {
+  font-size: 1.15em;
+}
+
+.tpl-compact .contact {
+  max-width: 45%;
+  padding-top: 0.9mm;
+  text-align: right;
+}
+
+.tpl-compact .contact .ci {
+  display: block;
+}
+
+.tpl-compact .li {
+  padding-left: 1em;
+}
+
+/* ---------- Rubryki: headings in a column on the left, thin lines between sections ---------- */
+
+.tpl-rubrics {
+  --label: 40mm;
+  --photo-w: 24mm;
+  --photo-h: 30mm;
+}
+
+.tpl-rubrics .sec {
+  position: relative;
+  padding-top: calc(0.42 * var(--gap));
+}
+
+.tpl-rubrics .cv-head {
+  padding-bottom: 1mm;
+}
+
+.tpl-rubrics h1 {
+  font-size: 3em;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.tpl-rubrics .role {
+  --role-gap: 1.2mm;
+  margin-top: var(--role-gap);
+  font-size: 1.3em;
+}
+
+.tpl-rubrics h2 {
+  padding-right: 5mm;
+  font-size: 1em;
+  line-height: var(--lead);
+  text-wrap: wrap;
+}
+
+.tpl-rubrics .photo-left .who {
+  padding-left: var(--label);
+}
+
+/* ---------- Akademicki: school or company first, a line under every heading ---------- */
+
+.tpl-academic {
+  --photo-w: 25mm;
+  --photo-h: 32mm;
+  --rule: #555;
+}
+
+.tpl-academic .who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 8mm;
+}
+
+.tpl-academic h1 {
+  font-size: 2.5em;
+  line-height: 1.1;
+}
+
+.tpl-academic .role {
+  --role-gap: 0mm;
+  font-size: 1.25em;
+  font-style: italic;
+}
+
+.tpl-academic .contact {
+  --contact-gap: 2mm;
+  flex: 0 0 100%;
+  margin-top: var(--contact-gap);
+  padding-top: 2mm;
+  border-top: 0.6mm solid var(--ink);
+}
+
+.tpl-academic h2 {
+  font-size: 1.05em;
+}
+
+.tpl-academic .then {
+  display: block;
+}
+
+.tpl-academic.rules-under .h2 {
+  padding-bottom: 0.7mm;
+}
+
+/* ---------- Symetryczny: everything on one axis, two equal columns with a line between them ---------- */
+
+.tpl-symmetric {
+  --pad: 7mm;
+  --photo-w: 24mm;
+  --photo-h: 30mm;
+}
+
+.tpl-symmetric .body {
+  grid-template-rows: auto auto; /* the line is as long as the longer column */
+  align-content: start;
+}
+
+.tpl-symmetric .cv-head {
+  padding-bottom: 5mm;
+  border-bottom: 0.27mm solid #b4b4b4;
+  text-align: center;
+}
+
+.tpl-symmetric .top {
+  margin-bottom: 0;
+}
+
+.tpl-symmetric .top ~ .col {
+  padding-top: 5mm;
+}
+
+.tpl-symmetric .photo-box {
+  width: var(--photo-w);
+  margin: 0 auto 3.5mm;
+}
+
+.tpl-symmetric h1 {
+  font-size: 3em;
+  line-height: 1.05;
+}
+
+.tpl-symmetric h2 {
+  text-align: center;
+}
+
+.tpl-symmetric .role {
+  --role-gap: 1mm;
+  margin-top: var(--role-gap);
+}
+
+.tpl-symmetric .contact {
+  --contact-gap: 2.4mm;
+  margin-top: var(--contact-gap);
+  text-wrap: balance;
+}
+
+.tpl-symmetric .contact .ci {
+  margin: 0 0.9em;
+}
+
+/* ---------- Monogram: the initials, then titles left of an axis and the text right of it ---------- */
+
+.tpl-monogram {
+  --label: 60mm;
+  --axis: 8mm; /* between the two halves */
+  --photo-w: 26mm;
+  --photo-h: 33mm;
+}
+
+.tpl-monogram .cv-head {
+  min-height: 26mm;
+  padding-left: var(--label);
+}
+
+.tpl-monogram .monogram {
+  top: -1.5mm;
+  left: 0;
+  width: calc(var(--label) - var(--axis));
+  color: var(--ink);
+  font-family: var(--fh);
+  font-size: 26mm;
+  line-height: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tpl-monogram h1 {
+  font-size: 2.8em;
+  line-height: 1.05;
+}
+
+.tpl-monogram .role {
+  --role-gap: 1.4mm;
+  margin-top: var(--role-gap);
+}
+
+.tpl-monogram .contact {
+  --contact-gap: 3mm;
+  margin-top: var(--contact-gap);
+}
+
+.tpl-monogram .contact .ci {
+  margin-right: 1.4em;
+}
+
+.tpl-monogram .photo-box {
+  position: absolute;
+  top: 0;
+}
+
+.tpl-monogram .photo-right .photo-box {
+  right: 0;
+}
+
+.tpl-monogram .photo-right .who {
+  padding-right: calc(var(--photo-w) + 6mm);
+}
+
+.tpl-monogram .photo-left .photo-box {
+  left: calc(var(--label) - var(--axis) - var(--photo-w));
+}
+
+.tpl-monogram .photo-left .monogram {
+  right: 0;
+  left: auto;
+}
+
+.tpl-monogram .photo-left .who {
+  padding-right: 34mm;
+}
+
+.tpl-monogram .h2,
+.tpl-monogram .head {
+  width: calc(var(--label) - var(--axis));
+  text-align: right;
+}
+
+.tpl-monogram .head {
+  width: auto;
+  padding-right: var(--axis);
+}
+
+.tpl-monogram h2 {
+  font-size: 1.45em;
+  line-height: 1.1;
+}
+
+.tpl-monogram h3,
+.tpl-monogram .when {
+  display: block;
+  min-width: 0;
+  text-align: right;
+}
+
+/* ---------- Pasek: a dark side column down the whole page, the photo edge to edge ---------- */
+
+.tpl-sidebar {
+  --pad: 7mm;
+}
+
+.tpl-sidebar h1 {
+  font-size: 2.7em;
+  line-height: 1.08;
+}
+
+.tpl-sidebar .role {
+  --role-gap: 1.6mm;
+  margin-top: var(--role-gap);
+  color: var(--ink);
+  font-size: 1.25em;
+}
+
+.tpl-sidebar .main h2 {
+  font-size: 1.3em;
+}
+
+.tpl-sidebar .side h2 {
+  font-size: 1.1em;
+}
+
+.tpl-sidebar .photo-box {
+  margin: calc(-1 * var(--my)) calc(-1 * var(--mx)) 0 calc(-1 * var(--pad));
+}
+
+.tpl-sidebar.side-left .photo-box {
+  margin: calc(-1 * var(--my)) calc(-1 * var(--pad)) 0 calc(-1 * var(--mx));
+}
+
+.tpl-sidebar .photo {
+  width: 100%;
+  height: 72mm;
+}
+
+/* ---------- Karty: every section is a white card on a barely coloured page ---------- */
+
+.tpl-cards {
+  --pad: 2mm;
+  --in: 5mm; /* inside a card */
+}
+
+.tpl-cards .cv-head,
+.tpl-cards .sec {
+  padding: var(--in);
+  border-radius: 3mm;
+  background-color: #fff;
+  --ghost: #a0a0a0;
+}
+
+.tpl-cards .sec {
+  padding: 3.4mm var(--in) 3.8mm calc(var(--in) + var(--si, 0mm));
+}
+
+.tpl-cards .cv-head {
   display: flex;
   align-items: center;
   gap: 7mm;
 }
 
-.cv-header .who {
+.tpl-cards .who {
   flex: 1;
   min-width: 0;
-}
-
-.cv h1 {
-  font-family: var(--f-head);
-  font-size: 26pt;
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-}
-
-.cv .role {
-  margin-top: 1.6mm;
-  font-size: 11pt;
-  font-weight: 500;
-  color: var(--accent);
-}
-
-.cv .photo {
-  display: block;
-  flex: none;
-  width: 30mm;
-  height: 30mm;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.contacts li {
-  display: flex;
-  align-items: center;
-  gap: 1.8mm;
-}
-
-.contacts li > span:last-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.contacts .ico {
-  display: inline-flex;
-  flex: none;
-  width: 3.4mm;
-  height: 3.4mm;
-  color: var(--accent);
-}
-
-.contacts svg {
-  width: 100%;
-  height: 100%;
-}
-
-.cv-top > .contacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.4mm 5.5mm;
-}
-
-/* ---------- sections & entries ---------- */
-
-.cv-section {
-  margin-top: 6mm;
-}
-
-.cv-section h2 {
-  margin-bottom: 2.6mm;
-  font-family: var(--f-head);
-  font-size: 10pt;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--accent);
-  break-after: avoid;
-}
-
-.cv-section p + p {
-  margin-top: 1.5mm;
-}
-
-.entry {
-  break-inside: avoid;
-}
-
-.entry + .entry {
-  margin-top: 3.6mm;
-}
-
-.entry.small + .entry.small {
-  margin-top: 2.4mm;
-}
-
-.entry-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4mm;
-}
-
-.entry h3 {
-  font-size: 10.2pt;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.entry.small h3 {
-  font-size: 9.6pt;
-}
-
-.entry .when {
-  flex: none;
-  font-size: 8.6pt;
-  color: var(--ink-soft);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.entry .sub {
-  margin-top: 0.3mm;
-  color: var(--ink-soft);
-}
-
-.entry .sub .org + .place::before {
-  content: ', ';
-}
-
-.cv .desc {
-  margin-top: 1.4mm;
-}
-
-.cv ul.desc li {
-  position: relative;
-  padding-left: 3.8mm;
-}
-
-.cv ul.desc li + li {
-  margin-top: 0.7mm;
-}
-
-.cv ul.desc li::before {
-  content: '';
-  position: absolute;
-  left: 0.5mm;
-  top: 0.62em;
-  width: 1.3mm;
-  height: 1.3mm;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-/* ---------- skills, languages, traits ---------- */
-
-.skills li,
-.langs li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 3mm;
-  break-inside: avoid;
-}
-
-.skills li + li,
-.langs li + li {
-  margin-top: 1.6mm;
-}
-
-.dots {
-  display: inline-flex;
-  flex: none;
-  gap: 1mm;
-}
-
-.dots i {
-  width: 2.1mm;
-  height: 2.1mm;
-  border-radius: 50%;
-  background: var(--rule);
-}
-
-.dots i.on {
-  background: var(--accent);
-}
-
-.langs .lvl {
-  font-size: 8.6pt;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.traits li + li {
-  margin-top: 1mm;
-}
-
-.gdpr {
-  margin-top: 7mm;
-  padding-top: 3mm;
-  border-top: 0.25mm solid var(--rule);
-  font-size: 6.8pt;
-  line-height: 1.45;
-  color: var(--ink-faint);
-  break-inside: avoid;
-}
-
-/* ===================== Layouts ===================== */
-
-/* single: one column, short sections flow in three columns at the end */
-
-.layout-single .cv-cols {
-  columns: 3;
-  column-gap: 8mm;
-  margin-top: 6mm;
-}
-
-.layout-single .cv-cols .cv-section {
-  margin: 0 0 4.5mm;
-  break-inside: avoid;
-}
-
-.layout-single .traits li {
-  display: inline;
-}
-
-.layout-single .traits li + li {
-  margin: 0;
-}
-
-.layout-single .traits li + li::before {
-  content: ', ';
-}
-
-/* sidebar: full-height side column */
-
-.layout-sidebar {
-  --side-w: 66mm;
-  display: grid;
-  grid-template-columns: var(--side-w) 1fr;
   padding: 0;
 }
 
-.layout-sidebar .cv-side,
-.layout-sidebar .cv-main {
-  min-width: 0;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+.tpl-cards .photo-box {
+  position: static;
 }
 
-.layout-sidebar .cv-side {
-  padding: 15mm 8mm 12mm 10mm;
+.tpl-cards .photo-right .photo-box {
+  order: 1;
 }
 
-.layout-sidebar .cv-main {
-  padding: 15mm 15mm 12mm 10mm;
-}
-
-.layout-sidebar .cv-side .photo {
-  width: 40mm;
-  height: 40mm;
-  margin: 0 auto 7mm;
-}
-
-.layout-sidebar.side-right {
-  --side-dir: to left;
-  grid-template-columns: 1fr var(--side-w);
-}
-
-.layout-sidebar.side-right .cv-side {
-  grid-column: 2;
-  grid-row: 1;
-  padding: 15mm 10mm 12mm 8mm;
-}
-
-.layout-sidebar.side-right .cv-main {
-  grid-column: 1;
-  grid-row: 1;
-  padding: 15mm 10mm 12mm 15mm;
-}
-
-.layout-sidebar .cv-side .cv-section:first-of-type {
-  margin-top: 0;
-}
-
-.layout-sidebar .cv-side .contacts li {
-  align-items: flex-start;
-}
-
-.layout-sidebar .cv-side .contacts li + li {
-  margin-top: 1.8mm;
-}
-
-.layout-sidebar .cv-side .contacts .ico {
-  margin-top: 0.35mm;
-}
-
-.layout-sidebar .cv-side .contacts {
-  font-size: 8.8pt;
-}
-
-.layout-sidebar .cv-side .skills li {
-  display: block;
-}
-
-.layout-sidebar .cv-side .skills li + li {
-  margin-top: 2.2mm;
-}
-
-.layout-sidebar .cv-side .skills .dots {
-  display: flex;
-  margin-top: 1mm;
-}
-
-.layout-sidebar .cv-side .skills .dots i {
-  flex: 1;
-}
-
-/* split: header across the page, then main + side columns */
-
-.layout-split .cv-split {
-  display: grid;
-  grid-template-columns: 1fr var(--side-col, 58mm);
-  gap: 0 9mm;
-}
-
-.layout-split.side-left .cv-split {
-  grid-template-columns: var(--side-col, 58mm) 1fr;
-}
-
-.layout-split.side-left .cv-side {
-  order: -1;
-}
-
-.layout-split .cv-main,
-.layout-split .cv-side {
-  min-width: 0;
-}
-
-/* ===================== 1. Klasyczny ===================== */
-
-.tpl-classic {
-  --f-head: 'Source Serif 4', Georgia, serif;
-  --f-body: 'Source Sans 3', Arial, sans-serif;
-  padding: 15mm 18mm 12mm;
-  font-size: 9.8pt;
-}
-
-.tpl-classic .cv-top {
-  position: relative;
-  margin-bottom: 1.5mm;
-  padding-bottom: 4.5mm;
-  border-bottom: 0.7mm solid var(--accent);
-}
-
-/* thin second line under the header: a classic double rule */
-.tpl-classic .cv-top::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1.5mm;
-  border-bottom: 0.2mm solid var(--accent);
-}
-
-.tpl-classic .cv-header {
-  flex-direction: row-reverse;
-}
-
-.tpl-classic .photo {
-  width: 27mm;
-  height: 27mm;
-  border-radius: 1.5mm;
-}
-
-.tpl-classic h1 {
-  font-size: 27pt;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.tpl-classic .role {
-  margin-top: 2.2mm;
-  font-size: 9.4pt;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.tpl-classic .cv-top > .contacts {
-  margin-top: 4.5mm;
-  font-size: 9pt;
-  color: var(--ink-soft);
-}
-
-.tpl-classic .cv-section h2 {
-  display: flex;
-  align-items: center;
-  gap: 3.5mm;
-  font-size: 13pt;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink);
-}
-
-.tpl-classic .cv-section h2::after {
-  content: '';
-  flex: 1;
-  height: 0.25mm;
-  background: var(--rule);
-}
-
-.tpl-classic .entry .when {
-  font-family: var(--f-head);
-  font-size: 9.2pt;
-  font-style: italic;
-}
-
-.tpl-classic .entry .sub .org {
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.tpl-classic ul.desc li::before {
-  content: '–';
-  top: 0;
-  left: 0;
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  background: none;
-  color: var(--ink-faint);
-}
-
-.tpl-classic .dots {
-  gap: 0.7mm;
-}
-
-.tpl-classic .dots i {
-  width: 3.4mm;
-  height: 1mm;
-  border-radius: 0.5mm;
-}
-
-/* ===================== 2. Nowoczesny ===================== */
-
-.tpl-modern {
-  --f-head: Manrope, Arial, sans-serif;
-  --f-body: Manrope, Arial, sans-serif;
-  --side-w: 68mm;
-  font-size: 9.2pt;
-  background: linear-gradient(var(--side-dir, to right), var(--accent-soft) var(--side-w), #fff var(--side-w));
-}
-
-.tpl-modern .cv-side .photo {
-  border: 1.6mm solid #fff;
-}
-
-.tpl-modern .cv-side .cv-section {
-  margin-top: 6.5mm;
-}
-
-.tpl-modern .cv-side h2 {
-  font-size: 8.4pt;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  color: var(--ink);
-}
-
-.tpl-modern .cv-side h2::after {
-  content: '';
-  display: block;
-  width: 7mm;
-  height: 0.7mm;
-  margin-top: 1.5mm;
-  border-radius: 0.4mm;
-  background: var(--accent);
-}
-
-.tpl-modern h1 {
-  font-size: 30pt;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-}
-
-.tpl-modern h1 .fn,
-.tpl-modern h1 .ln {
-  display: block;
-}
-
-.tpl-modern h1 .fn {
-  font-weight: 300;
-}
-
-.tpl-modern h1 .ln {
-  font-weight: 800;
-}
-
-.tpl-modern .cv-main .role {
-  margin-top: 3mm;
-  font-size: 9pt;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.tpl-modern .cv-main .cv-section {
-  margin-top: 7mm;
-}
-
-.tpl-modern .cv-main .cv-section h2 {
-  font-size: 12.5pt;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  color: var(--ink);
-}
-
-.tpl-modern .cv-main .cv-section h2::after {
-  content: '';
-  display: block;
-  width: 9mm;
-  height: 0.9mm;
-  margin-top: 1.4mm;
-  border-radius: 0.5mm;
-  background: var(--accent);
-}
-
-.tpl-modern .entry h3 {
-  font-weight: 700;
-}
-
-.tpl-modern .cv-main .when {
-  padding: 0.2mm 2.2mm;
-  border-radius: 3mm;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 7.8pt;
-  font-weight: 700;
-}
-
-.tpl-modern .dots {
-  gap: 0.7mm;
-}
-
-.tpl-modern .dots i {
-  width: 3.6mm;
-  height: 1.2mm;
-  border-radius: 0.6mm;
-  background: color-mix(in srgb, var(--accent) 18%, #fff);
-}
-
-.tpl-modern .dots i.on {
-  background: var(--accent);
-}
-
-/* ===================== 3. Minimalistyczny ===================== */
-
-.tpl-minimal {
-  --f-head: Inter, Arial, sans-serif;
-  --f-body: Inter, Arial, sans-serif;
-  padding: 17mm 18mm 12mm;
-  font-size: 9.1pt;
-}
-
-.tpl-minimal .cv-header {
-  flex-direction: row-reverse;
-}
-
-.tpl-minimal .photo {
-  width: 22mm;
-  height: 22mm;
-}
-
-.tpl-minimal h1 {
-  font-size: 30pt;
-  font-weight: 300;
-  letter-spacing: -0.025em;
-}
-
-.tpl-minimal h1 .ln {
-  font-weight: 600;
-}
-
-.tpl-minimal .role {
-  margin-top: 1.8mm;
-  font-size: 10.5pt;
-  font-weight: 400;
-  color: var(--ink-soft);
-}
-
-.tpl-minimal .cv-top > .contacts {
-  margin-top: 5mm;
-  gap: 1mm 6mm;
-  font-size: 8.6pt;
-  color: var(--ink-soft);
-}
-
-.tpl-minimal .cv-top > .contacts .ico {
-  display: none;
-}
-
-.tpl-minimal .cv-body {
-  margin-top: 7mm;
-}
-
-.tpl-minimal .cv-cols {
-  columns: auto;
-  margin-top: 0;
-}
-
-.tpl-minimal .cv-section,
-.tpl-minimal .cv-cols .cv-section {
-  display: grid;
-  grid-template-columns: 37mm 1fr;
-  gap: 5mm;
-  margin: 0;
-  padding: 3.6mm 0;
-  border-top: 0.2mm solid var(--rule);
-}
-
-.tpl-minimal .cv-section h2 {
-  margin: 0.5mm 0 0;
-  font-size: 7.6pt;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--ink-soft);
-}
-
-.tpl-minimal .entry .when {
-  color: var(--ink-faint);
-}
-
-.tpl-minimal ul.desc li::before {
-  width: 1mm;
-  height: 1mm;
-  background: var(--ink-faint);
-}
-
-.tpl-minimal .skills {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.6mm 9mm;
-}
-
-.tpl-minimal .skills li + li {
-  margin: 0;
-}
-
-.tpl-minimal .dots {
-  gap: 0.6mm;
-}
-
-.tpl-minimal .dots i {
-  width: 2.6mm;
-  height: 0.7mm;
-  border-radius: 0;
-}
-
-.tpl-minimal .langs .lvl {
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-
-.tpl-minimal .gdpr {
-  margin-top: 3mm;
-}
-
-/* ===================== 4. Profesjonalny ===================== */
-
-.tpl-professional {
-  --f-head: 'IBM Plex Sans', Arial, sans-serif;
-  --f-body: 'IBM Plex Sans', Arial, sans-serif;
-  --side-col: 56mm;
-  padding-top: 15mm;
-  font-size: 9.1pt;
-  background:
-    linear-gradient(var(--accent), var(--accent)) left top / 100% 3mm no-repeat,
-    #fff;
-}
-
-.tpl-professional .photo {
-  width: 28mm;
-  height: 28mm;
+.tpl-cards .photo {
+  --photo-w: 26mm;
+  --photo-h: 30mm;
   border-radius: 2mm;
 }
 
-.tpl-professional h1 {
-  font-size: 25pt;
-}
-
-.tpl-professional .cv-top > .contacts {
-  justify-content: space-between;
-  margin-top: 5.5mm;
-  padding: 2.6mm 4mm;
-  border-radius: 1.6mm;
-  background: #f3f5f8;
-  font-size: 8.8pt;
-}
-
-.tpl-professional .cv-side {
-  align-self: start;
-  margin-top: 6mm;
-  padding: 5mm;
-  border-radius: 2mm;
-  background: var(--accent-soft);
-}
-
-.tpl-professional .cv-side .cv-section {
-  margin-top: 5mm;
-}
-
-.tpl-professional .cv-side .cv-section:first-child {
-  margin-top: 0;
-}
-
-.tpl-professional .cv-section h2 {
-  padding-bottom: 1.6mm;
-  font-size: 9.6pt;
+.tpl-cards h1 {
   color: var(--ink);
-  background:
-    linear-gradient(var(--accent), var(--accent)) left bottom / 10mm 0.7mm no-repeat,
-    linear-gradient(var(--rule), var(--rule)) left bottom / 100% 0.25mm no-repeat;
+  font-size: 2.6em;
 }
 
-.tpl-professional .cv-side .cv-section h2 {
-  background:
-    linear-gradient(var(--accent), var(--accent)) left bottom / 10mm 0.7mm no-repeat,
-    linear-gradient(var(--accent-mid), var(--accent-mid)) left bottom / 100% 0.25mm no-repeat;
+.tpl-cards .role {
+  --role-gap: 1.2mm;
+  margin-top: var(--role-gap);
+  font-size: 1.25em;
 }
 
-.tpl-professional .entry .sub .org {
-  font-weight: 500;
-  color: var(--accent);
+/* ---------- Baner: a band of colour across the page, the photo over its lower edge ---------- */
+
+.tpl-banner {
+  --pad: 6mm;
+  --photo-w: 40mm;
+  --photo-h: 49mm;
+  --rise: 31mm; /* how much of the photo is on the band */
 }
 
-.tpl-professional .skills li {
-  display: block;
-}
-
-.tpl-professional .skills li + li {
-  margin-top: 2.2mm;
-}
-
-.tpl-professional .skills .dots {
+.tpl-banner .cv-head {
+  position: static; /* so that the photo is painted over it */
   display: flex;
-  gap: 0.8mm;
-  margin-top: 0.9mm;
-}
-
-.tpl-professional .skills .dots i {
-  flex: 1;
-  height: 1.1mm;
-  border-radius: 0.6mm;
-  background: #fff;
-}
-
-.tpl-professional .skills .dots i.on {
-  background: var(--accent);
-}
-
-/* ===================== 5. Biznesowy ===================== */
-
-.tpl-executive {
-  --f-head: 'Playfair Display', Georgia, serif;
-  --f-body: 'Source Sans 3', Arial, sans-serif;
-  --dark: color-mix(in srgb, var(--accent) 40%, #0d1219);
-  --side-w: 66mm;
-  font-size: 9.6pt;
-  background: linear-gradient(var(--side-dir, to right), var(--dark) var(--side-w), #fff var(--side-w));
-}
-
-.tpl-executive .cv-side {
-  color: rgb(255 255 255 / 0.86);
-}
-
-.tpl-executive .cv-side .photo {
-  border: 1.2mm solid rgb(255 255 255 / 0.14);
-}
-
-.tpl-executive .cv-side .cv-section {
-  margin-top: 7mm;
-}
-
-.tpl-executive .cv-side h2 {
-  margin-bottom: 3mm;
-  padding-bottom: 1.6mm;
-  border-bottom: 0.25mm solid rgb(255 255 255 / 0.22);
-  font-family: var(--f-body);
-  font-size: 8.4pt;
-  letter-spacing: 0.22em;
-  color: #fff;
-}
-
-.tpl-executive .cv-side .contacts .ico {
-  color: color-mix(in srgb, var(--accent) 30%, #fff);
-}
-
-.tpl-executive .cv-side .langs .lvl {
-  color: #fff;
-}
-
-.tpl-executive .cv-side .dots {
-  gap: 0.7mm;
-}
-
-.tpl-executive .cv-side .dots i {
-  width: 3.4mm;
-  height: 1mm;
-  border-radius: 0.5mm;
-  background: rgb(255 255 255 / 0.2);
-}
-
-.tpl-executive .cv-side .dots i.on {
-  background: #fff;
-}
-
-.tpl-executive .cv-main .cv-header {
-  position: relative;
-  padding-bottom: 5mm;
-}
-
-.tpl-executive .cv-main .cv-header::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 16mm;
-  height: 0.8mm;
-  background: var(--accent);
-}
-
-.tpl-executive h1 {
-  font-size: 29pt;
-  line-height: 1.05;
-  letter-spacing: 0;
-}
-
-.tpl-executive .cv-main .role {
-  margin-top: 2.4mm;
-  font-size: 8.8pt;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.tpl-executive .cv-main .cv-section h2 {
-  margin-bottom: 3mm;
-  padding-bottom: 1.4mm;
-  border-bottom: 0.25mm solid var(--rule);
-  font-size: 14pt;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--dark);
-}
-
-.tpl-executive .entry h3 {
-  font-weight: 700;
-}
-
-.tpl-executive .entry .when {
-  font-size: 8pt;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.tpl-executive .entry .sub .org {
-  font-style: italic;
-}
-
-.tpl-executive ul.desc li::before {
-  width: 1.1mm;
-  height: 1.1mm;
-  border-radius: 0;
-  transform: rotate(45deg);
-}
-
-/* ===================== 6. Kreatywny ===================== */
-
-.tpl-creative {
-  --f-head: Poppins, Arial, sans-serif;
-  --f-body: Poppins, Arial, sans-serif;
-  font-size: 8.8pt;
-  line-height: 1.55;
-}
-
-.tpl-creative .cv-top {
-  position: relative;
-  margin: -14mm -16mm 0;
-  padding: 12mm 16mm 15mm;
-  color: #fff;
-  background: var(--accent);
-  clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%);
-}
-
-.tpl-creative .cv-header,
-.tpl-creative .cv-top > .contacts {
-  position: relative;
-}
-
-.tpl-creative .photo {
-  width: 32mm;
-  height: 32mm;
-  border: 1.3mm solid rgb(255 255 255 / 0.9);
-}
-
-.tpl-creative h1 {
-  font-size: 27pt;
-}
-
-.tpl-creative h1 .fn {
-  font-weight: 300;
-}
-
-.tpl-creative .role {
-  font-size: 10.5pt;
-  font-weight: 400;
-  color: rgb(255 255 255 / 0.88);
-}
-
-.tpl-creative .cv-top > .contacts {
-  margin-top: 5mm;
-  font-size: 8.4pt;
-}
-
-.tpl-creative .cv-top > .contacts .ico {
-  color: #fff;
-}
-
-.tpl-creative .cv-body {
-  margin-top: 1mm;
-}
-
-/* marker-pen highlight behind section titles */
-.tpl-creative .cv-section h2 {
-  display: inline-block;
-  padding: 0 1.2mm;
-  font-size: 12pt;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink);
-  background: linear-gradient(transparent 58%, color-mix(in srgb, var(--accent) 28%, #fff) 58%);
-}
-
-.tpl-creative .entry .when {
-  font-size: 8pt;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.tpl-creative ul.desc li::before {
-  border-radius: 0.2mm;
-  transform: rotate(45deg);
-}
-
-.tpl-creative .skills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.6mm;
-}
-
-.tpl-creative .skills li {
-  display: inline-flex;
-  padding: 0.5mm 2.6mm;
-  border-radius: 4mm;
-  background: var(--accent-soft);
-  color: var(--accent-deep);
-  font-size: 8.2pt;
-  font-weight: 500;
-}
-
-.tpl-creative .skills li + li {
-  margin: 0;
-}
-
-.tpl-creative .skills .dots {
-  display: none;
-}
-
-/* ===================== 7. Elegancki ===================== */
-
-.tpl-elegant {
-  --f-head: 'Cormorant Garamond', Georgia, serif;
-  --f-body: Montserrat, Arial, sans-serif;
-  padding: 13mm 20mm 11mm;
-  font-size: 8.5pt;
-  line-height: 1.6;
-}
-
-.tpl-elegant .cv-header {
   flex-direction: column;
-  gap: 3mm;
-  text-align: center;
-}
-
-.tpl-elegant .photo {
-  width: 22mm;
-  height: 22mm;
-}
-
-.tpl-elegant h1 {
-  padding-left: 0.16em;
-  font-size: 28pt;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.tpl-elegant .role {
-  margin-top: 1.6mm;
-  padding-left: 0.32em;
-  font-size: 7.8pt;
-  font-weight: 500;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-}
-
-.tpl-elegant .cv-top > .contacts {
   justify-content: center;
-  gap: 1mm 0;
-  margin-top: 4mm;
-  padding: 2mm 0;
-  border-top: 0.2mm solid var(--accent-mid);
-  border-bottom: 0.2mm solid var(--accent-mid);
-  font-size: 7.8pt;
+  min-height: 44mm;
+  margin: calc(-1 * var(--my)) calc(-1 * var(--mx)) 0;
+  padding: 10mm var(--mx) 9mm;
 }
 
-.tpl-elegant .cv-top > .contacts .ico {
-  display: none;
+.tpl-banner .photo-below {
+  padding-right: calc(var(--mx) + var(--side) + 2 * var(--pad));
 }
 
-.tpl-elegant .cv-top > .contacts li + li::before {
-  content: '·';
-  margin: 0 1.4mm;
-  color: var(--accent);
+.tpl-banner.side-left .photo-below {
+  padding-right: var(--mx);
+  padding-left: calc(var(--mx) + var(--side) + 2 * var(--pad));
 }
 
-.tpl-elegant .cv-section {
-  margin-top: 4.6mm;
+.tpl-banner .photo-box {
+  width: var(--photo-w);
+  margin-top: calc(-1 * (var(--rise) + var(--gap)));
 }
 
-.tpl-elegant .cv-section h2 {
-  display: flex;
-  align-items: center;
-  gap: 4mm;
-  margin-bottom: 2.6mm;
-  font-size: 12pt;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  color: var(--ink);
+.tpl-banner .photo {
+  border: 1.5mm solid #fff;
 }
 
-.tpl-elegant .cv-section h2::before,
-.tpl-elegant .cv-section h2::after {
-  content: '';
-  flex: 1;
-  height: 0.2mm;
-  background: var(--accent-mid);
+.tpl-banner h1 {
+  font-size: 2.9em;
+  line-height: 1.08;
 }
 
-/* balance the trailing letter-spacing so the title sits in the true centre */
-.tpl-elegant .cv-section h2::before {
-  margin-right: 0.22em;
+.tpl-banner .role {
+  --role-gap: 1.4mm;
+  margin-top: var(--role-gap);
+  font-size: 1.3em;
 }
 
-.tpl-elegant .cv-section.summary p {
-  font-family: var(--f-head);
-  font-size: 11.5pt;
-  font-style: italic;
-  line-height: 1.42;
-  text-align: center;
+.tpl-banner .contact {
+  --contact-gap: 4mm;
+  margin-top: var(--contact-gap);
 }
 
-.tpl-elegant .entry h3 {
-  font-family: var(--f-head);
-  font-size: 13pt;
-  line-height: 1.2;
+.tpl-banner .contact .ci {
+  margin-right: 1.8em;
 }
 
-.tpl-elegant .entry .when {
-  font-size: 7.4pt;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
+.tpl-banner.rules-under .h2 {
+  padding-bottom: 2mm;
 }
 
-.tpl-elegant .entry .sub {
-  font-size: 8.2pt;
+.tpl-banner .h2 .rule {
+  right: auto;
+  width: 11mm;
+  height: 0.9mm;
+  background-color: var(--accent);
 }
 
-.tpl-elegant ul.desc li::before {
-  width: 1mm;
-  height: 1mm;
-  background: var(--accent-mid);
-}
-
-.tpl-elegant .cv-cols {
-  margin-top: 5mm;
-}
-
-.tpl-elegant .cv-cols .cv-section h2 {
-  display: block;
-  padding-left: 0.12em;
-  font-size: 10.5pt;
-  letter-spacing: 0.12em;
-  text-align: center;
-}
-
-.tpl-elegant .cv-cols .cv-section h2::before {
-  content: none;
-}
-
-.tpl-elegant .gdpr {
-  margin-top: 4mm;
-}
-
-.tpl-elegant .cv-cols .cv-section h2::after {
-  display: block;
-  width: 8mm;
-  margin: 1.6mm auto 0;
-}
-
-.tpl-elegant .cv-cols .sec-body > p,
-.tpl-elegant .cv-cols .traits {
-  text-align: center;
-}
-
-.tpl-elegant .dots i {
-  width: 1.7mm;
-  height: 1.7mm;
-  border: 0.25mm solid var(--accent-mid);
-  background: none;
-}
-
-.tpl-elegant .dots i.on {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-/* ===================== 8. Redakcyjny ===================== */
-
-.tpl-editorial {
-  --f-head: 'DM Serif Display', Georgia, serif;
-  --f-body: 'DM Sans', Arial, sans-serif;
-  padding: 12mm 16mm 11mm;
-  font-size: 9.2pt;
-}
-
-.tpl-editorial .cv-top {
-  padding-top: 5mm;
-  border-top: 1.4mm solid var(--ink);
-}
-
-.tpl-editorial .cv-header {
-  flex-direction: row-reverse;
-  align-items: flex-end;
-}
-
-.tpl-editorial .photo {
-  width: 26mm;
-  height: 31mm;
-  border-radius: 0;
-}
-
-.tpl-editorial h1 {
-  font-size: 37pt;
-  font-weight: 400;
-  line-height: 0.98;
-}
-
-.tpl-editorial h1 .fn,
-.tpl-editorial h1 .ln {
-  display: block;
-}
-
-.tpl-editorial h1 .ln {
-  font-style: italic;
-  color: var(--accent);
-}
-
-.tpl-editorial .role {
-  margin-top: 3.2mm;
-  font-size: 8.4pt;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.tpl-editorial .cv-top > .contacts {
-  justify-content: space-between;
-  margin-top: 5mm;
-  padding: 2mm 0;
-  border-top: 0.25mm solid var(--ink);
-  border-bottom: 0.25mm solid var(--ink);
-  font-size: 7.9pt;
-  letter-spacing: 0.04em;
-}
-
-.tpl-editorial .cv-top > .contacts .ico {
-  color: var(--ink);
-}
-
-.tpl-editorial .cv-body {
-  counter-reset: sec;
-}
-
-.tpl-editorial .cv-section h2 {
-  display: flex;
-  align-items: baseline;
-  gap: 2.5mm;
-  margin-bottom: 2.6mm;
-  padding-bottom: 1.1mm;
-  border-bottom: 0.25mm solid var(--rule);
-  font-size: 15pt;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink);
-}
-
-/* numbered sections, like a magazine table of contents */
-.tpl-editorial .cv-section h2::before {
-  counter-increment: sec;
-  content: counter(sec, decimal-leading-zero);
-  font-family: var(--f-body);
-  font-size: 8pt;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--accent);
-}
-
-.tpl-editorial .cv-section {
-  margin-top: 5mm;
-}
-
-.tpl-editorial .cv-section.summary p {
-  font-size: 10pt;
-  line-height: 1.55;
-}
-
-.tpl-editorial .entry h3 {
-  font-weight: 700;
-}
-
-.tpl-editorial .entry .when {
-  font-size: 8pt;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--accent);
-}
-
-.tpl-editorial .entry .sub .org {
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.tpl-editorial ul.desc li::before {
-  width: 1.2mm;
-  height: 1.2mm;
-  border-radius: 0;
-}
-
-.tpl-editorial .cv-cols {
-  margin-top: 5mm;
-  column-gap: 10mm;
-  column-rule: 0.25mm solid var(--rule);
-}
-
-.tpl-editorial .cv-cols .cv-section h2 {
-  font-size: 13pt;
-}
-
-.tpl-editorial .gdpr {
-  margin-top: 5mm;
-}
-
-.tpl-editorial .dots i {
-  width: 1.8mm;
-  height: 1.8mm;
-  border-radius: 0;
-}
-
-/* ===================== 9. Oś czasu ===================== */
+/* ---------- Oś czasu: a line through the page, a ring at every section, a dot at every entry ---------- */
 
 .tpl-timeline {
-  --f-head: 'DM Sans', Arial, sans-serif;
-  --f-body: 'DM Sans', Arial, sans-serif;
-  --gutter: 25mm;
-  font-size: 9.2pt;
+  --pad: 8mm; /* from the line to the text on both sides */
+  --photo-w: 36mm;
+  --photo-h: 44mm;
 }
 
-.tpl-timeline .photo {
-  width: 28mm;
-  height: 28mm;
-  box-shadow: 0 0 0 1.2mm var(--accent-soft);
+.tpl-timeline .bg-axis {
+  top: 0;
+  bottom: 0;
+  left: calc(var(--mx) - var(--pad) - 0.3mm);
+  width: 0.6mm;
+  background-color: var(--pale);
 }
 
-.tpl-timeline h1 {
-  font-size: 27pt;
-  letter-spacing: -0.02em;
+.tpl-timeline.side-left .bg-axis {
+  left: calc(var(--mx) + var(--side) + var(--pad) - 0.3mm);
 }
 
-.tpl-timeline .cv-top > .contacts {
-  gap: 1.6mm;
-  margin-top: 5mm;
-  font-size: 8.4pt;
-}
-
-.tpl-timeline .cv-top > .contacts li {
-  padding: 0.7mm 2.8mm 0.7mm 2.2mm;
-  border-radius: 4mm;
-  background: var(--accent-soft);
-}
-
-.tpl-timeline .cv-section h2 {
-  display: flex;
-  align-items: center;
-  gap: 2.5mm;
-  font-size: 9.6pt;
-  letter-spacing: 0.14em;
-  color: var(--ink);
-}
-
-.tpl-timeline .cv-section h2::before {
-  content: '';
-  flex: none;
-  width: 5mm;
-  height: 0.8mm;
-  border-radius: 0.4mm;
-  background: var(--accent);
-}
-
-.tpl-timeline .experience .sec-body,
-.tpl-timeline .education .sec-body {
-  position: relative;
-}
-
-/* the vertical line */
-.tpl-timeline .experience .sec-body::before,
-.tpl-timeline .education .sec-body::before {
-  content: '';
-  position: absolute;
-  left: calc(var(--gutter) + 3.3mm);
-  top: 1.5mm;
-  bottom: 1mm;
-  width: 0.4mm;
-  background: var(--accent-mid);
-}
-
-.tpl-timeline .experience .entry,
-.tpl-timeline .education .entry {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--gutter) 1fr;
-  column-gap: 7mm;
-}
-
-/* a dot on the line for every entry */
-.tpl-timeline .experience .entry::before,
-.tpl-timeline .education .entry::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  left: calc(var(--gutter) + 2mm);
-  top: 1.1mm;
-  width: 3mm;
-  height: 3mm;
-  box-sizing: border-box;
-  border: 0.8mm solid var(--accent);
-  border-radius: 50%;
-  background: #fff;
-}
-
-.tpl-timeline .experience .entry-head,
-.tpl-timeline .education .entry-head {
-  display: contents;
-}
-
-.tpl-timeline .experience .when,
-.tpl-timeline .education .when {
-  grid-column: 1;
-  grid-row: 1 / span 3;
-  padding-top: 0.4mm;
-  font-size: 8.2pt;
-  font-weight: 600;
-  line-height: 1.4;
+.tpl-timeline.side-left .side {
   text-align: right;
-  white-space: normal;
-  color: var(--accent);
 }
 
-.tpl-timeline .experience h3,
-.tpl-timeline .education h3 {
-  grid-column: 2;
-  grid-row: 1;
+.tpl-timeline.side-left .photo {
+  margin-left: auto;
 }
 
-.tpl-timeline .experience .sub,
-.tpl-timeline .education .sub {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.tpl-timeline .experience .desc,
-.tpl-timeline .education .desc {
-  grid-column: 2;
-  grid-row: 3;
-}
-
-.tpl-timeline .dots i {
-  width: 2mm;
-  height: 2mm;
-}
-
-/* ===================== 10. Kompaktowy ===================== */
-
-.tpl-compact {
-  --f-head: Barlow, Arial, sans-serif;
-  --f-body: Barlow, Arial, sans-serif;
-  --side-col: 54mm;
-  padding: 12mm 13mm 10mm;
-  font-size: 9pt;
-  line-height: 1.42;
-}
-
-.tpl-compact .cv-top {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 8mm;
-  padding-bottom: 4.5mm;
-  border-bottom: 0.6mm solid var(--accent);
-}
-
-.tpl-compact .cv-header {
-  gap: 5mm;
-}
-
-.tpl-compact .photo {
-  width: 22mm;
-  height: 22mm;
-}
-
-.tpl-compact h1 {
-  font-size: 22pt;
-  letter-spacing: 0;
-}
-
-.tpl-compact .role {
-  margin-top: 0.8mm;
-  font-size: 10.5pt;
-}
-
-.tpl-compact .cv-top > .contacts {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 1.3mm 6mm;
-  font-size: 8.4pt;
-}
-
-.tpl-compact .cv-split {
-  gap: 0 8mm;
-}
-
-.tpl-compact .cv-side {
-  align-self: start;
-  margin-top: 5mm;
-  padding: 4.5mm;
-  border-radius: 1.6mm;
-  background: #f4f6f8;
-}
-
-.tpl-compact .cv-section {
-  margin-top: 5mm;
-}
-
-.tpl-compact .cv-side .cv-section:first-child {
-  margin-top: 0;
-}
-
-.tpl-compact .cv-section h2 {
-  display: flex;
-  align-items: center;
-  gap: 2.5mm;
-  margin-bottom: 2.2mm;
-  font-size: 9pt;
-  letter-spacing: 0.12em;
-}
-
-.tpl-compact .cv-main .cv-section h2::after {
-  content: '';
-  flex: 1;
-  height: 0.25mm;
-  background: var(--rule);
-}
-
-.tpl-compact .entry + .entry {
-  margin-top: 2.8mm;
-}
-
-.tpl-compact .entry h3 {
-  font-size: 9.8pt;
-}
-
-.tpl-compact .entry .when {
-  font-size: 8pt;
-}
-
-.tpl-compact .entry .sub .org {
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.tpl-compact .dots {
-  gap: 0.6mm;
-}
-
-.tpl-compact .dots i {
-  width: 2.8mm;
-  height: 1mm;
-  border-radius: 0.5mm;
-  background: #dde1e7;
-}
-
-.tpl-compact .dots i.on {
-  background: var(--accent);
-}
-
-.tpl-compact .gdpr {
-  margin-top: 5mm;
-  font-size: 6.4pt;
-}
-
-/* ===================== 11. Geometryczny ===================== */
-
-.tpl-geo {
-  --f-head: 'DM Sans', Arial, sans-serif;
-  --f-body: 'DM Sans', Arial, sans-serif;
-  --coral: #f2705b;
-  --sun: #fdd36f;
-  --dash: #c9cdd4;
-  --side-col: 64mm;
-  padding: 16mm 14mm 12mm;
-  background:
-    linear-gradient(135deg, var(--coral) 50%, transparent 50%) left top / 17mm 17mm no-repeat,
-    linear-gradient(225deg, var(--sun) 50%, transparent 50%) right top / 17mm 17mm no-repeat,
-    #fff;
-}
-
-.tpl-geo .cv-top {
+.tpl-timeline .main .u {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr 40mm 1fr;
-  align-items: center;
-  gap: 8mm;
-  min-height: 40mm;
-  padding-bottom: 7mm;
 }
 
-/* half-visible accent circle behind the photo, with a faint dot grid around it */
-.tpl-geo .cv-top::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: -40mm;
-  width: 54mm;
-  height: 54mm;
-  margin-left: -27mm;
+.tpl-timeline .dot {
+  top: calc(0.5em * var(--lead) - 1.6mm);
+  left: calc(-1 * (var(--pad) + var(--si, 0mm) + var(--ii, 0mm)) - 1.6mm);
+  width: 3.2mm;
+  height: 3.2mm;
+  border: 0.6mm solid #fff;
   border-radius: 50%;
-  background: var(--accent);
+  background-color: var(--accent);
 }
 
-.tpl-geo .cv-top::after {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  left: 50%;
-  top: -12mm;
-  width: 76mm;
-  height: 40mm;
-  margin-left: -38mm;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, #fff) 0.35mm, transparent 0.45mm) 0 0 / 7mm 7mm;
-  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent);
-  mask: radial-gradient(closest-side, #000 55%, transparent);
+.tpl-timeline .h2 .dot {
+  top: calc(0.625em - 2.1mm);
+  left: calc(-1 * (var(--pad) + var(--si, 0mm)) - 2.1mm);
+  width: 4.2mm;
+  height: 4.2mm;
+  border: 1mm solid var(--accent);
+  background-color: #fff;
 }
 
-.tpl-geo .cv-header {
-  display: contents;
-}
-
-.tpl-geo .who {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.tpl-geo .photo {
-  position: relative;
-  z-index: 1;
-  grid-column: 2;
-  grid-row: 1;
-  width: 38mm;
-  height: 38mm;
-  margin: -6mm auto 0;
-}
-
-.tpl-geo h1 {
-  font-size: 22pt;
-  font-weight: 500;
-  line-height: 1.15;
-}
-
-.tpl-geo h1 .fn,
-.tpl-geo h1 .ln {
-  display: block;
-}
-
-.tpl-geo .role {
-  margin-top: 1.5mm;
-  font-size: 12pt;
-  font-weight: 400;
-  color: #8a909c;
-}
-
-.tpl-geo .cv-top > .contacts {
-  grid-column: 3;
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  gap: 2.2mm;
-  padding-left: 6mm;
-}
-
-.tpl-geo .cv-top > .contacts .ico {
+.tpl-timeline .side .dot {
   display: none;
 }
 
-.tpl-geo .cv-top > .contacts li {
-  font-weight: 600;
+.tpl-timeline .ghost .dot {
+  border-color: var(--ghost, #a0a0a0);
+  background-color: #fff;
 }
 
-.tpl-geo .cv-top > .contacts .c-location {
-  order: -1;
-  margin-bottom: 2mm;
-  font-weight: 400;
+.tpl-timeline .ghost.head .dot {
+  border-color: #fff;
+  background-color: var(--ghost, #a0a0a0);
 }
 
-.tpl-geo .cv-split {
-  gap: 0 10mm;
-}
-
-.tpl-geo .cv-section {
-  margin-top: 0;
-  padding: 5mm 0 4mm;
-  border-top: 0.35mm dashed var(--dash);
-}
-
-.tpl-geo .cv-section h2 {
-  margin-bottom: 2.5mm;
-  font-size: 14pt;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
+.tpl-timeline .when {
   color: var(--ink);
 }
 
-.tpl-geo .entry {
-  display: flex;
-  flex-direction: column;
-}
-
-.tpl-geo .entry + .entry {
-  margin-top: 4mm;
-}
-
-.tpl-geo .entry-head,
-.tpl-geo .entry .sub {
-  display: contents;
-}
-
-.tpl-geo .entry h3 {
-  order: 1;
-  font-size: 9.8pt;
-}
-
-.tpl-geo .entry .sub .org {
-  order: 2;
-  margin-top: 1.5mm;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.tpl-geo .entry .when {
-  order: 3;
-  font-size: 9.4pt;
-  color: #8a909c;
-}
-
-.tpl-geo .entry .sub .place {
-  order: 4;
-  color: #8a909c;
-}
-
-.tpl-geo .entry .sub .org + .place::before {
-  content: none;
-}
-
-.tpl-geo .entry .desc {
-  order: 5;
-  margin-top: 2.5mm;
-}
-
-.tpl-geo ul.desc li::before {
-  background: var(--ink-soft);
-}
-
-.tpl-geo .skills li + li,
-.tpl-geo .langs li + li {
-  margin-top: 2mm;
-}
-
-.tpl-geo .langs .lvl {
-  font-size: 9.4pt;
-  color: var(--ink);
-}
-
-.tpl-geo .traits li {
-  font-weight: 600;
-}
-
-.tpl-geo .traits li + li {
-  margin-top: 2mm;
-}
-
-.tpl-geo .gdpr {
-  border-top: none;
-  color: #6b7280;
-}
-
-/* ===================== 12. Prosty (ATS) ===================== */
-
-.tpl-ats {
-  --accent: #111 !important;
-  --ink-soft: #3a3f47;
-  --f-head: 'Source Sans 3', Arial, sans-serif;
-  --f-body: 'Source Sans 3', Arial, sans-serif;
-  padding: 16mm 18mm 12mm;
-  font-size: 10pt;
-}
-
-.tpl-ats .photo,
-.tpl-ats .ico,
-.tpl-ats .dots {
-  display: none;
-}
-
-.tpl-ats h1 {
-  font-size: 21pt;
-}
-
-.tpl-ats .role {
-  margin-top: 1mm;
-  font-size: 11.5pt;
-  font-weight: 400;
-}
-
-.tpl-ats .cv-top > .contacts {
-  gap: 1mm 0;
-  margin-top: 3mm;
-}
-
-.tpl-ats .cv-top > .contacts li + li::before {
-  content: '|';
-  margin: 0 0.8mm;
-  color: #999;
-}
-
-.tpl-ats .cv-section {
-  margin-top: 5mm;
-}
-
-.tpl-ats .cv-section h2 {
-  padding-bottom: 1mm;
-  border-bottom: 0.3mm solid #111;
-  font-size: 10.5pt;
-  letter-spacing: 0.06em;
-}
-
-.tpl-ats .cv-cols {
-  columns: auto;
-  margin-top: 0;
-}
-
-.tpl-ats .cv-cols .cv-section {
-  margin: 5mm 0 0;
-}
-
-.tpl-ats .skills li,
-.tpl-ats .langs li {
-  display: inline;
-}
-
-.tpl-ats .skills li + li,
-.tpl-ats .langs li + li {
-  margin: 0;
-}
-
-.tpl-ats .skills li + li::before,
-.tpl-ats .langs li + li::before {
-  content: ', ';
-}
-
-.tpl-ats .langs .lvl {
-  margin-left: 1mm;
-  font-size: inherit;
-  font-weight: 400;
+.tpl-timeline .ghost .when {
   color: inherit;
 }
 
-.tpl-ats .langs .lvl::before {
-  content: '(';
+.tpl-timeline h1 {
+  color: var(--ink);
+  font-size: 2.8em;
+  line-height: 1.05;
 }
 
-.tpl-ats .langs .lvl::after {
-  content: ')';
+.tpl-timeline h2 {
+  font-size: 1.3em;
 }
 
-/* ===================== Choices from the "Wygląd" tab ===================== */
-
-/* header alignment and photo side (classes are set only when they differ from the template) */
-
-.cv.align-center .cv-header {
-  flex-direction: column;
-  align-items: center;
-  gap: 3.5mm;
-  text-align: center;
+.tpl-timeline .side h2 {
+  font-size: 1.15em;
 }
 
-.cv.align-center .cv-top > .contacts {
-  justify-content: center;
+.tpl-timeline .role {
+  --role-gap: 1.4mm;
+  margin-top: var(--role-gap);
+  font-size: 1.3em;
 }
 
-.cv.align-left .cv-header {
-  flex-direction: row;
-  align-items: center;
-  gap: 6mm;
-  text-align: left;
+/* ---------- Ikony: icons in a column of their own, contact details in a coloured strip ---------- */
+
+.tpl-icons {
+  --gut: 14mm;
+  --photo-w: 27mm;
+  --photo-h: 30mm;
 }
 
-.cv.align-left .cv-top > .contacts {
-  justify-content: flex-start;
+.tpl-icons .main {
+  padding-left: var(--gut);
 }
 
-.cv.align-left.tpl-elegant h1,
-.cv.align-left.tpl-elegant .role {
-  padding-left: 0;
+.tpl-icons .cv-head {
+  margin-left: calc(-1 * var(--gut));
 }
 
-.cv.photo-left .cv-header {
-  flex-direction: row;
+.tpl-icons .h2 {
+  position: relative;
 }
 
-.cv.photo-right .cv-header {
-  flex-direction: row-reverse;
+.tpl-icons .badge {
+  top: calc(0.625em - 4.3mm);
+  left: calc(-1 * (var(--gut) + var(--si, 0mm)));
+  width: 8.6mm;
+  height: 8.6mm;
+  border-radius: 50%;
 }
 
-/* photo shape; photos are cropped square, so a circle simply takes the image's own height */
-
-.cv[data-photo-shape='circle'] .photo {
-  height: auto !important;
-  border-radius: 50% !important;
+.tpl-icons .badge .icon {
+  width: 5mm;
+  height: 5mm;
+  margin: 1.8mm;
 }
 
-.cv[data-photo-shape='rounded'] .photo {
-  border-radius: 2.5mm !important;
+.tpl-icons h1 {
+  font-size: 2.8em;
+  line-height: 1.08;
 }
 
-.cv[data-photo-shape='square'] .photo {
-  border-radius: 0 !important;
+.tpl-icons .role {
+  --role-gap: 1.2mm;
+  margin-top: var(--role-gap);
+  color: var(--ink);
+  font-size: 1.25em;
 }
 
-/* text style: weight, italics, capitals */
-
-.cv[data-name-w] h1,
-.cv[data-name-w] h1 span {
-  font-weight: var(--o-name-w) !important;
+.tpl-icons h2 {
+  font-size: 1.3em;
 }
 
-.cv[data-name-i='1'] h1,
-.cv[data-name-i='1'] h1 span {
-  font-style: italic !important;
+.tpl-icons .contact {
+  --contact-gap: 4mm;
+  margin-top: var(--contact-gap);
+  padding: 2.4mm 4mm 1.2mm;
+  border-radius: 1.5mm;
 }
 
-.cv[data-name-i='0'] h1,
-.cv[data-name-i='0'] h1 span {
-  font-style: normal !important;
+.tpl-icons .contact .ci {
+  display: inline-flex;
+  margin: 0 1.8em 1.2mm 0;
 }
 
-.cv[data-name-u='1'] h1 {
-  text-transform: uppercase !important;
-  letter-spacing: 0.04em !important;
+.tpl-icons .contact .icon {
+  margin: calc((var(--lead) * 1em - 1.3em) / 2) 0.5em 0 0;
+  color: var(--ink);
 }
 
-.cv[data-name-u='0'] h1 {
-  padding-left: 0 !important;
-  text-transform: none !important;
-  letter-spacing: -0.01em !important;
+.tpl-icons .photo {
+  border-radius: 2mm;
 }
 
-.cv[data-role-w] .role {
-  font-weight: var(--o-role-w) !important;
+/* ---------- Pastelowy: a light side column, a round photo, headings in coloured boxes ---------- */
+
+.tpl-pastel {
+  --pad: 6mm;
+  --photo-w: 38mm;
+  --photo-h: 38mm;
 }
 
-.cv[data-role-i='1'] .role {
-  font-style: italic !important;
+.tpl-pastel .photo-box {
+  width: var(--photo-w);
+  margin: 0 auto;
 }
 
-.cv[data-role-i='0'] .role {
-  font-style: normal !important;
+.tpl-pastel .photo {
+  border-radius: 50%;
 }
 
-.cv[data-role-u='1'] .role {
-  text-transform: uppercase !important;
-  letter-spacing: 0.14em !important;
+.tpl-pastel h1 {
+  font-size: 2.8em;
+  line-height: 1.05;
 }
 
-.cv[data-role-u='0'] .role {
-  padding-left: 0 !important;
-  text-transform: none !important;
-  letter-spacing: 0 !important;
+.tpl-pastel .role {
+  --role-gap: 1.4mm;
+  margin-top: var(--role-gap);
+  font-size: 1.3em;
 }
 
-.cv[data-heading-w] .cv-section h2 {
-  font-weight: var(--o-heading-w) !important;
+.tpl-pastel h2 {
+  padding: 1.1mm 3mm;
+  border-radius: 1.4mm;
+  font-size: 1.12em;
 }
 
-.cv[data-heading-i='1'] .cv-section h2 {
-  font-style: italic !important;
+/* ---------- the user's text styles ---------- */
+
+.name-b h1, .heading-b h2, .title-b h3 { font-weight: 700; }
+.name-nb h1, .heading-nb h2, .title-nb h3 { font-weight: 400; }
+.org-b .org { font-weight: 700; }
+.name-i h1, .heading-i h2, .title-i h3, .org-i .sub, .org-i .org { font-style: italic; }
+.org-ni .sub, .org-ni .org { font-style: normal; }
+.name-u h1, .heading-u h2, .title-u h3, .org-u .org { text-transform: uppercase; }
+.name-u h1, .heading-u h2 { letter-spacing: 0.02em; }
+
+/* ---------- preview only: example text and empty fields ---------- */
+
+.cv .g,
+.cv .ghost,
+.cv .f:empty::before {
+  color: var(--ghost, #a0a0a0);
 }
 
-.cv[data-heading-i='0'] .cv-section h2 {
-  font-style: normal !important;
+.cv .ghost .ci-label {
+  color: inherit;
 }
 
-.cv[data-heading-u='1'] .cv-section h2 {
-  text-transform: uppercase !important;
-  letter-spacing: 0.1em !important;
+.cv .ghost .badge {
+  background-color: var(--ghost, #a0a0a0);
 }
 
-.cv[data-heading-u='0'] .cv-section h2 {
-  padding-left: 0 !important;
-  text-transform: none !important;
-  letter-spacing: 0 !important;
+.cv .f:empty::before {
+  content: attr(data-ph);
 }
 
-.cv[data-heading-u='0'].tpl-elegant .cv-section h2::before {
-  margin-right: 0;
-}
+/* ---------- printing with Ctrl+P: the same pages, no browser margins ---------- */
 
-.cv[data-title-w] .entry h3 {
-  font-weight: var(--o-title-w) !important;
-}
-
-.cv[data-title-i='1'] .entry h3 {
-  font-style: italic !important;
-}
-
-.cv[data-title-i='0'] .entry h3 {
-  font-style: normal !important;
-}
-
-/* ---------- on screen: mark where pages will break ---------- */
-
-@media screen {
-  .preview .cv::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent calc(297mm - 1px),
-      rgb(220 38 38 / 0.45) calc(297mm - 1px),
-      rgb(220 38 38 / 0.45) 297mm
-    );
-    /* hide the marker at the very bottom edge of the last page */
-    -webkit-mask: linear-gradient(to bottom, #000 calc(100% - 2mm), transparent calc(100% - 2mm));
-    mask: linear-gradient(to bottom, #000 calc(100% - 2mm), transparent calc(100% - 2mm));
-  }
+@page {
+  size: A4;
+  margin: 0;
 }
