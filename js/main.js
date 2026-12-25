@@ -1,5 +1,5 @@
 import * as store from './store.js';
-import { fontById, tplById, hasContent } from './model.js';
+import { fontsOf, hasContent } from './model.js';
 import { layoutCv } from './render.js';
 import { makePdf } from './pdf.js';
 import { ui, initCanvas, render as renderPreview, zoomBy, fitZoom, say } from './canvas.js';
@@ -26,8 +26,7 @@ $('toast').lastElementChild.addEventListener('click', () => { store.undo(); $('t
 // Measuring needs the real fonts, so wait for those the CV uses.
 const ready = new Set();
 async function fontsFor(state) {
-  const body = fontById(state.design.font) || fontById(tplById(state.template).font);
-  const head = fontById(state.design.headFont) || body;
+  const { body, head } = fontsOf(state);
   const names = [...new Set([body.name, head.name, ...(body.tab ? [`${body.name} Tab`] : [])])].filter((n) => !ready.has(n));
   if (!names.length) return false;
   await Promise.all(names.flatMap((n) => ['400', '700', 'italic 400', 'italic 700'].map((s) => document.fonts.load(`${s} 16px '${n}'`, '0ąż')))).catch(() => {});

@@ -2,7 +2,7 @@
 
 import * as store from './store.js';
 import {
-  TEMPLATES, FONTS, ACCENTS, RANGES, TEXT_STYLES, fontById, tplById, layoutOf, layoutValue, resetLayout, fontStack,
+  TEMPLATES, FONTS, ACCENTS, RANGES, TEXT_STYLES, fontById, tplOf, sideOf, photoSideOf, layoutOf, layoutValue, resetLayout, fontStack,
 } from './model.js';
 import { layoutCv, MM } from './render.js';
 import { h } from './form.js';
@@ -90,13 +90,13 @@ function accents() {
 
 // What the template does by itself, so the buttons show the real state.
 const DEFAULT_STYLE = (tpl, key) => ({
-  b: key !== 'org', i: key === 'org' && tpl === 'classic', u: false,
+  b: key !== 'org', i: key === 'org' && tpl.orgItalic, u: false,
 });
 function textStyles() {
   const st = store.get();
   return h('div', { className: 'text-styles' }, TEXT_STYLES.map(([key, label]) => {
     const own = st.design.text[key] || {};
-    const def = DEFAULT_STYLE(st.template, key);
+    const def = DEFAULT_STYLE(tplOf(st), key);
     const toggle = (k, text, title) => {
       const on = typeof own[k] === 'boolean' ? own[k] : def[k];
       return h('button', {
@@ -111,7 +111,7 @@ function textStyles() {
 
 export function render() {
   const st = store.get();
-  const { design } = st;
+  const tpl = tplOf(st);
   const scroll = root.scrollTop;
   const active = root.contains(document.activeElement) ? document.activeElement : null;
   const mark = active && (active.dataset.range ? `[data-range="${active.dataset.range}"]` : active.dataset.tpl ? `[data-tpl="${active.dataset.tpl}"]`
@@ -121,7 +121,7 @@ export function render() {
   root.replaceChildren(
     group('Szablon', templates()),
     group('Krój pisma',
-      fontSelect('Tekst', 'font', `Domyślny (${fontById(tplById(st.template).font).name})`),
+      fontSelect('Tekst', 'font', `Domyślny (${fontById(tpl.font).name})`),
       fontSelect('Nazwisko i nagłówki', 'headFont', 'Taki sam jak tekst'),
       textStyles()),
     group('Kolor nagłówków', accents()),
@@ -129,8 +129,8 @@ export function render() {
       ['size', 'lead', 'gap', 'mx', 'my'].map(slider),
       h('button', { type: 'button', id: 'fit-design' }, 'Zmieść na mniejszej liczbie stron')),
     group('Rozmieszczenie',
-      st.template === 'twocol' && [slider('sideW'), choice('Wąska kolumna', [['l', 'z lewej'], ['r', 'z prawej']], design.sideLeft ? 'l' : 'r', (v) => store.change((s) => { s.design.sideLeft = v === 'l'; }))],
-      st.photo && st.template !== 'twocol' && choice('Zdjęcie', [['left', 'z lewej'], ['right', 'z prawej']], design.photoSide || (st.template === 'classic' ? 'right' : 'left'),
+      tpl.cols === 2 && [slider('sideW'), choice('Wąska kolumna', [['left', 'z lewej'], ['right', 'z prawej']], sideOf(st), (v) => store.change((s) => { s.design.side = v; }))],
+      st.photo && tpl.photo !== 'column' && choice('Zdjęcie', [['left', 'z lewej'], ['right', 'z prawej']], photoSideOf(st),
         (v) => store.change((s) => { s.design.photoSide = v; })),
       h('p', { className: 'note' }, 'Sekcje i wpisy przeciągniesz w podglądzie za uchwyt na marginesie. Zaznaczony element przesuwają strzałki, a Alt + strzałki zmieniają kolejność.'),
       h('button', {
@@ -151,7 +151,7 @@ export function fitPages() {
   const count = () => layoutCv(st, host, { mode: 'export' }).count;
   const start = count();
   if (start < 2) return true;
-  const floor = { gap: 3, lead: st.template === 'compact' ? 1.15 : 1.2, my: 12, mx: 14, size: 10 };
+  const floor = { gap: 3, lead: tplOf(st).minLead, my: 12, mx: 14, size: 10 };
   const from = Object.fromEntries(Object.keys(floor).map((k) => [k, layoutValue(st, k)]));
   let found = null;
   const saved = st.layout[st.template];

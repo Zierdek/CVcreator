@@ -2,27 +2,55 @@
 
 export const VERSION = 4;
 
-// Numbers are the template's own layout: mx/my margins (mm), size (pt), lead (line height),
-// gap (mm above a section heading), sideW (mm, two-column only).
+/*
+ * What a template can be told to do. The rest of the app asks for these traits and never for
+ * a template's id; a template lists only what differs from the values below. How it looks
+ * (sizes, weights, colours) is in css/cv.css under .tpl-<id>.
+ */
+const TRAITS = {
+  cols: 1, // 1, or 2 for a main and a side column
+  contact: 'head', // contact details in the 'head', or as a 'section' that can be moved
+  photo: 'left', // side of the header it stands on ('left', 'right'), or 'column': top of the side column
+  side: 'right', // where the side column is
+  head: 'stack', // contact under the name ('stack') or next to it ('row')
+  entry: 'stacked', // title and company on separate lines ('stacked') or on one ('line')
+  dates: 'right', // 'right' edge, or in the left 'margin'
+  dateCol: 0, // width of that margin, in text sizes
+  bullet: '–',
+  orgItalic: false,
+  lists: '', // 'inline': skills run on in one line unless the user says otherwise
+  minLead: 1.2, // how far "fit on one page" may tighten the lines
+  // mm: under a heading, between list lines, above a description, between bullets;
+  // entry: space between entries as a part of the space between sections
+  gaps: { entry: 0.56, below: 1.3, line: 0.3, desc: 0.9, bullet: 0.55 },
+};
+
+// d is the template's own layout, which the sliders start from: mx/my margins (mm), size (pt),
+// lead (line height), gap (mm above a section heading), sideW (mm, two columns only).
 export const TEMPLATES = [
   {
     id: 'classic', name: 'Klasyczny', desc: 'Jedna kolumna, krój szeryfowy, nazwisko na środku',
+    photo: 'right', bullet: '•', orgItalic: true,
     font: 'libertinus', d: { mx: 22, my: 16, size: 10.5, lead: 1.26, gap: 4.8 },
   },
   {
     id: 'modern', name: 'Nowoczesny', desc: 'Jedna kolumna, krój bezszeryfowy, daty z lewej',
+    dates: 'margin', dateCol: 10.2,
     font: 'arimo', d: { mx: 18, my: 15, size: 10, lead: 1.3, gap: 4.7 },
   },
   {
     id: 'twocol', name: 'Dwie kolumny', desc: 'Kontakt, umiejętności i języki w wąskiej kolumnie',
+    cols: 2, contact: 'section', photo: 'column', gaps: { line: 0.7 },
     font: 'fira', d: { mx: 18, my: 18, size: 10, lead: 1.4, gap: 6.5, sideW: 50 },
   },
   {
     id: 'compact', name: 'Zwarty', desc: 'Dla osób z długim doświadczeniem',
+    head: 'row', entry: 'line', bullet: '•', lists: 'inline', minLead: 1.15, gaps: { entry: 0.5, below: 0.7, desc: 0.4, bullet: 0.2 },
     font: 'stix', d: { mx: 17, my: 14, size: 10, lead: 1.24, gap: 4 },
   },
-];
+].map((t) => ({ ...TRAITS, ...t, gaps: { ...TRAITS.gaps, ...t.gaps } }));
 export const tplById = (id) => TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
+export const tplOf = (state) => tplById(state.template);
 
 export const FONTS = [
   { id: 'libertinus', name: 'Libertinus Serif', serif: true },
@@ -166,8 +194,8 @@ export const defaultDesign = () => ({
   font: '',
   headFont: '',
   accent: '',
-  sideLeft: false,
-  photoSide: '', // '' = where the template puts it
+  side: '', // side column: 'left', 'right', or '' = where the template puts it
+  photoSide: '', // the same for the photo
   text: { name: {}, heading: {}, title: {}, org: {} },
 });
 
@@ -199,9 +227,20 @@ export const hasContent = (state) =>
 export const layoutOf = (state) => state.layout[state.template] || (state.layout[state.template] = { blocks: {} });
 export const layoutValue = (state, key) => {
   const own = state.layout[state.template];
-  return own && typeof own[key] === 'number' ? own[key] : tplById(state.template).d[key];
+  return own && typeof own[key] === 'number' ? own[key] : tplOf(state).d[key];
 };
 export const blockStyle = (state, id) => state.layout[state.template]?.blocks?.[id] || {};
+
+export const sideOf = (state) => state.design.side || tplOf(state).side;
+export const photoSideOf = (state) => state.design.photoSide || tplOf(state).photo;
+export function fontsOf(state) {
+  const body = fontById(state.design.font) || fontById(tplOf(state).font);
+  return { body, head: fontById(state.design.headFont) || body };
+}
+
+// Contact details are a section of their own only in some templates.
+export const isDrawn = (state, s) => s.kind !== 'contact' || tplOf(state).contact === 'section';
+export const columnOf = (state, s) => (tplOf(state).cols === 2 ? s.col : 'main');
 
 export const findSection = (state, id) => state.sections.find((s) => s.id === id);
 export function findItem(state, id) {
@@ -309,8 +348,7 @@ export function moveSection(state, id, toIndex, col) {
 
 // Sections in the same visible sequence as this one, for moving it up and down.
 export function sectionPeers(state, section) {
-  const twocol = state.template === 'twocol';
-  return state.sections.filter((s) => (twocol ? s.col === section.col : s.kind !== 'contact'));
+  return state.sections.filter((s) => isDrawn(state, s) && columnOf(state, s) === columnOf(state, section));
 }
 
 /* ---------- older saves ---------- */
@@ -345,7 +383,7 @@ function fromV3(old) {
   st.design.headFont = oldFont(style.headFont) === st.design.font ? '' : oldFont(style.headFont);
   st.design.photoSide = style.photoSide === 'left' || style.photoSide === 'right' ? style.photoSide : '';
   // the side column stays on the side it was on
-  st.design.sideLeft = st.template === 'twocol' && (style.side || (old.template === 'professional' ? 'right' : 'left')) === 'left';
+  if (tplOf(st).cols === 2 && (style.side || (old.template === 'professional' ? 'right' : 'left')) === 'left') st.design.side = 'left';
   for (const key of ['name', 'heading', 'title']) {
     const o = (style.text && style.text[key]) || {};
     const t = st.design.text[key];
@@ -387,6 +425,8 @@ function normalize(s) {
   st.gdpr = { ...base.gdpr, ...(s.gdpr || {}) };
   st.design = { ...base.design, ...(s.design || {}) };
   st.design.text = { ...base.design.text, ...((s.design || {}).text || {}) };
+  if (st.design.sideLeft) st.design.side = 'left'; // how the first version 4 saves put it
+  delete st.design.sideLeft;
   if (!fontById(st.design.font)) st.design.font = '';
   if (!fontById(st.design.headFont)) st.design.headFont = '';
   st.layout = s.layout && typeof s.layout === 'object' ? s.layout : {};

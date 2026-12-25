@@ -131,23 +131,83 @@
   overflow-wrap: anywhere;
 }
 
-/* dates at the right edge: classic, two-column, compact */
+/* ---------- shared by templates with the same traits (js/model.js) ---------- */
+
+/* dates at the right edge */
 .cv .head .what {
   flex: 1;
 }
 
-.tpl-classic .head > .what,
-.tpl-twocol .head > .what {
+.entry-line .head,
+.entry-stacked.dates-right .head > .what {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 7mm;
 }
 
-.tpl-classic .head > .what > :first-child,
-.tpl-twocol .head > .what > :first-child {
+.entry-stacked.dates-right .head > .what > :first-child {
   flex: 1;
   min-width: 0;
+}
+
+/* dates in the left margin */
+.dates-margin .main {
+  padding-left: var(--dates);
+}
+
+.dates-margin .head {
+  position: relative;
+}
+
+.dates-margin .when {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * (var(--dates) + var(--si, 0mm) + var(--ii, 0mm)));
+}
+
+.dates-margin h3 {
+  display: block;
+}
+
+/* two columns; the side one is too narrow for a title and a date next to each other */
+.cols-2 .body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  column-gap: 10mm;
+}
+
+.cols-2.side-left .body {
+  grid-template-columns: var(--side) minmax(0, 1fr);
+}
+
+.cols-2.side-left .side {
+  order: -1;
+}
+
+.cols-2 .side .head > .what,
+.cols-2 .side .when {
+  display: block;
+}
+
+/* contact details next to the name */
+.head-row .cv-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6mm;
+}
+
+.head-row .cv-head .who {
+  flex: 1 1 0;
+  min-width: min-content; /* a long surname is never broken; the contact details give way */
+}
+
+.head-row .photo-right .photo-box {
+  order: 3;
+}
+
+.head-row h1 {
+  overflow-wrap: normal;
 }
 
 .cv .gdpr {
@@ -235,18 +295,6 @@
 
 /* ---------- Nowoczesny: one column, sans-serif, dates in a narrow left column ---------- */
 
-.tpl-modern {
-  --dates: calc(10.2 * var(--size));
-}
-
-.tpl-modern .main {
-  padding-left: var(--dates);
-}
-
-.tpl-modern .gdpr {
-  left: 0;
-}
-
 .tpl-modern h1 {
   font-size: 2.3em;
   letter-spacing: -0.005em;
@@ -264,20 +312,6 @@
 
 .tpl-modern .contact .ci {
   margin-right: 1.6em;
-}
-
-.tpl-modern .head {
-  position: relative;
-}
-
-.tpl-modern .when {
-  position: absolute;
-  top: 0;
-  left: calc(-1 * (var(--dates) + var(--si, 0mm) + var(--ii, 0mm)));
-}
-
-.tpl-modern h3 {
-  display: block;
 }
 
 .tpl-modern .photo-box {
@@ -299,20 +333,6 @@
 
 /* ---------- Dwie kolumny: narrow side column, no background ---------- */
 
-.tpl-twocol .body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--side);
-  column-gap: 10mm;
-}
-
-.tpl-twocol.side-left .body {
-  grid-template-columns: var(--side) minmax(0, 1fr);
-}
-
-.tpl-twocol.side-left .side {
-  order: -1;
-}
-
 .tpl-twocol h1 {
   font-size: 2.3em;
 }
@@ -320,12 +340,6 @@
 .tpl-twocol .role {
   --role-gap: 1mm;
   margin-top: var(--role-gap);
-}
-
-/* too narrow for a title and a date side by side */
-.tpl-twocol .side .head > .what,
-.tpl-twocol .side .when {
-  display: block;
 }
 
 .tpl-twocol .photo-box {
@@ -341,24 +355,8 @@
   --photo-h: 29mm;
 }
 
-.tpl-compact .cv-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 6mm;
-}
-
-.tpl-compact .cv-head .who {
-  flex: 1 1 0;
-  min-width: min-content; /* a long surname is never broken; the contact details give way */
-}
-
-.tpl-compact .photo-right .photo-box {
-  order: 3;
-}
-
 .tpl-compact h1 {
   font-size: 1.95em;
-  overflow-wrap: normal;
 }
 
 .tpl-compact h2 {
@@ -373,12 +371,6 @@
 
 .tpl-compact .contact .ci {
   display: block;
-}
-
-.tpl-compact .head {
-  display: flex;
-  align-items: baseline;
-  gap: 7mm;
 }
 
 .tpl-compact .li {

@@ -2,7 +2,8 @@
 // made here, so they always break in the same places.
 
 import {
-  KINDS, CONTACT_KEYS, tplById, fontById, fontStack, layoutValue, blockStyle, filled, itemBlank, sectionBlank, formatDate, splitLines,
+  KINDS, CONTACT_KEYS, tplOf, fontsOf, fontStack, layoutValue, blockStyle, sideOf, photoSideOf, isDrawn, columnOf,
+  filled, itemBlank, sectionBlank, formatDate, splitLines,
 } from './model.js';
 import { SAMPLE } from './sample.js';
 import { typo, NO_BREAK } from './typo.js';
@@ -40,8 +41,8 @@ export function fillText(el, text, links = false) {
 // Space above sections and entries, and below a heading, in mm.
 export function gapsOf(state) {
   const gap = layoutValue(state, 'gap');
-  const compact = state.template === 'compact';
-  return { section: gap, entry: gap * (compact ? 0.5 : 0.56), below: compact ? 0.7 : 1.3 };
+  const { gaps } = tplOf(state);
+  return { ...gaps, section: gap, entry: gap * gaps.entry };
 }
 
 /* ---------- what to draw ---------- */
@@ -57,7 +58,7 @@ class Builder {
     this.mode = mode;
     this.ghosts = mode === 'edit' && ghosts;
     this.ui = ui;
-    this.tpl = tplById(state.template);
+    this.tpl = tplOf(state);
     this.hasGhosts = false;
   }
 
@@ -183,22 +184,14 @@ class Builder {
     return el;
   }
 
-  photoSide() {
-    return this.state.design.photoSide || (this.tpl.id === 'classic' ? 'right' : 'left');
-  }
-
   header() {
-    const id = this.tpl.id;
-    const photo = id === 'twocol' ? null : this.photo();
+    const { tpl } = this;
+    const photo = tpl.photo === 'column' ? null : this.photo();
     const text = [this.name(), this.role()];
-    const contact = id === 'twocol' ? null : this.contactLine();
-    let el;
-    if (id === 'compact') {
-      el = h('header', 'cv-head', photo, h('div', 'who', text), contact);
-    } else {
-      el = h('header', 'cv-head', photo, h('div', 'who', text, contact));
-    }
-    if (photo) el.classList.add('has-photo', `photo-${this.photoSide()}`);
+    const contact = tpl.contact === 'head' ? this.contactLine() : null;
+    const el = tpl.head === 'row' ? h('header', 'cv-head', photo, h('div', 'who', text), contact)
+      : h('header', 'cv-head', photo, h('div', 'who', text, contact));
+    if (photo) el.classList.add('has-photo', `photo-${photoSideOf(this.state)}`);
     if (!el.childElementCount || !el.textContent.trim() && !photo && this.mode !== 'edit') return null;
     return el;
   }
@@ -211,12 +204,8 @@ class Builder {
   }
 
   sections(col) {
-    const { state, tpl } = this;
-    return state.sections.filter((s) => {
-      if (s.hidden) return false;
-      if (tpl.id !== 'twocol') return s.kind !== 'contact';
-      return s.col === col;
-    });
+    const { state } = this;
+    return state.sections.filter((s) => !s.hidden && isDrawn(state, s) && columnOf(state, s) === col);
   }
 
   gaps() {
@@ -277,7 +266,7 @@ class Builder {
     const items = src.filter((it) => ghost || this.shows(it, s));
     const cell = (it, key, label) => (ghost ? this.sample(`s.${s.id}:${key}`, it[key])
       : this.field(`i.${it.id}.${key}`, it[key], { ph: label, show: key === 'name' }));
-    const inline = listInline(s, items, this.tpl.id);
+    const inline = listInline(this.state, s, items);
     const parts = items.map((it) => {
       const name = cell(it, 'name', KINDS[s.kind].fields[0].label);
       if (!name) return null;
@@ -292,7 +281,7 @@ class Builder {
       return [{ el, key: `l:${s.id}:run${parts.length}`, sec: s, kind: 'para', gap: 1 }];
     }
     return parts.map(({ it, el }, i) => ({
-      el: tagged(h('p', 'u ln', el), 'P'), key: `l:${it.id || i}`, sec: s, item: ghost ? null : it, kind: 'line', gap: this.tpl.id === 'twocol' ? 0.7 : 0.3,
+      el: tagged(h('p', 'u ln', el), 'P'), key: `l:${it.id || i}`, sec: s, item: ghost ? null : it, kind: 'line', gap: this.gaps().line,
     }));
   }
 
@@ -326,7 +315,7 @@ class Builder {
       }).filter(Boolean);
       const bullets = drawn.length > 1;
       drawn.forEach(({ f, i }, n) => units.push({
-        el: bullets ? tagged(h('li', 'u li', h('span', 'bul', BULLET[this.tpl.id]), f), 'LI') : tagged(h('p', 'u para desc', f), 'P'),
+        el: bullets ? tagged(h('li', 'u li', h('span', 'bul', this.tpl.bullet), f), 'LI') : tagged(h('p', 'u para desc', f), 'P'),
         key: `d:${it.id || first}:${i}${bullets ? 'b' : ''}`,
         sec: s,
         item: ghost ? null : it,
@@ -335,7 +324,7 @@ class Builder {
         n,
         of: drawn.length,
         ul: bullets,
-        gap: n ? (this.tpl.id === 'compact' ? 0.2 : 0.55) : (this.tpl.id === 'compact' ? 0.4 : 0.9),
+        gap: n ? gaps.bullet : gaps.desc,
       }));
       if (drawn.length) units[first].keep = true;
       if (!ghost) units[first].extra = blockStyle(this.state, `i.${it.id}`).before || 0;
@@ -358,12 +347,12 @@ class Builder {
   entryHead(title, org, place, when) {
     const t = title.length ? h('h3', 'title', title) : null;
     const where = [...org.map((o) => h('span', 'org', o)), ...place];
-    if (this.tpl.id === 'compact') {
+    if (this.tpl.entry === 'line') {
       const line = h('div', 'what', t, t && where.length ? ', ' : null, join(where, ', '));
       return tagged(h('div', 'u head', line, when), 'P');
     }
     const sub = where.length ? h('div', 'sub', join(where, ', ')) : null;
-    if (this.tpl.id === 'modern') return tagged(h('div', 'u head', when, t, sub), 'P');
+    if (this.tpl.dates === 'margin') return tagged(h('div', 'u head', when, t, sub), 'P');
     return tagged(h('div', 'u head', h('div', 'what', t || h('span', '', ''), when), sub), 'P');
   }
 
@@ -375,9 +364,8 @@ class Builder {
       const unit = { el: h('div', 'u', head), key: 'header', kind: 'header', keep: true, gap: 0 };
       main.unshift(unit);
     }
-    if (this.tpl.id !== 'twocol') return { main, side: [] };
-    const side = flow('side');
-    const photo = this.photo();
+    const side = this.tpl.cols === 2 ? flow('side') : [];
+    const photo = this.tpl.photo === 'column' && this.photo();
     if (photo) side.unshift({ el: h('div', 'u', photo), key: 'photo', kind: 'header', keep: true, gap: 0 });
     return { main, side };
   }
@@ -389,7 +377,6 @@ class Builder {
   }
 }
 
-const BULLET = { classic: '•', modern: '–', twocol: '–', compact: '•' };
 const PLAINTEXT = (() => {
   if (typeof document === 'undefined') return false;
   const el = document.createElement('div');
@@ -407,11 +394,11 @@ function join(parts, sep) {
 }
 
 // Short items read better as one sentence, longer ones as separate lines.
-export function listInline(s, items, tplId) {
+export function listInline(state, s, items) {
   if (s.format) return s.format === 'inline';
-  if (tplId === 'twocol' && s.col === 'side') return false;
+  if (columnOf(state, s) === 'side') return false;
   if (s.kind === 'languages') return true;
-  return tplId === 'compact' || items.length > 3 && items.every((it) => String(it.name).length <= 26);
+  return tplOf(state).lists === 'inline' || items.length > 3 && items.every((it) => String(it.name).length <= 26);
 }
 
 /* ---------- pages ---------- */
@@ -556,11 +543,11 @@ function cutLines(part) {
 }
 
 function cvRoot(state) {
-  const tpl = tplById(state.template);
+  const tpl = tplOf(state);
   const { design } = state;
-  const el = h('div', `cv tpl-${tpl.id}`);
-  const body = fontById(design.font) || fontById(tpl.font);
-  const head = fontById(design.headFont) || body;
+  // the traits are classes too, so templates can share their CSS
+  const el = h('div', `cv tpl-${tpl.id} cols-${tpl.cols} side-${sideOf(state)} head-${tpl.head} entry-${tpl.entry} dates-${tpl.dates}`);
+  const { body, head } = fontsOf(state);
   const css = {
     '--f': fontStack(body),
     '--fd': body.tab ? `'${body.name} Tab', ${fontStack(body)}` : fontStack(body),
@@ -571,9 +558,9 @@ function cvRoot(state) {
     '--lead': layoutValue(state, 'lead'),
     '--accent': design.accent || '#000',
   };
-  if (tpl.id === 'twocol') css['--side'] = `${layoutValue(state, 'sideW')}mm`;
+  if (tpl.cols === 2) css['--side'] = `${layoutValue(state, 'sideW')}mm`;
+  if (tpl.dateCol) css['--dates'] = `calc(${tpl.dateCol} * var(--size))`;
   Object.entries(css).forEach(([k, v]) => el.style.setProperty(k, v));
-  if (design.sideLeft) el.classList.add('side-left');
   Object.entries(design.text).forEach(([key, o]) => {
     if (typeof o.b === 'boolean') el.classList.add(`${key}-${o.b ? 'b' : 'nb'}`);
     if (typeof o.i === 'boolean') el.classList.add(`${key}-${o.i ? 'i' : 'ni'}`);
@@ -583,9 +570,9 @@ function cvRoot(state) {
   return el;
 }
 
-function sheet(twocol) {
+function sheet(tpl) {
   const main = h('div', 'col main');
-  const side = twocol ? h('div', 'col side') : null;
+  const side = tpl.cols === 2 ? h('div', 'col side') : null;
   const body = h('div', 'body', main, side);
   return { el: h('div', 'sheet', body), body, main, side };
 }
@@ -593,18 +580,17 @@ function sheet(twocol) {
 /** Lay the CV out. `host` is an off-screen element used for measuring. */
 export function layoutCv(state, host, options) {
   const b = new Builder(state, options);
-  const twocol = b.tpl.id === 'twocol';
   const { main, side } = b.flows();
   const gdpr = b.gdpr();
 
   // 1. measure everything on one endless page
   const probe = cvRoot(state);
-  const long = sheet(twocol);
+  const long = sheet(b.tpl);
   long.el.classList.add('endless');
   probe.append(long.el);
   const whole = (u) => ({ unit: u, from: 0, to: 0 });
   group(b, main.map(whole), long.main, false);
-  if (twocol) group(b, side.map(whole), long.side, false);
+  if (long.side) group(b, side.map(whole), long.side, false);
   if (gdpr) long.body.append(gdpr);
   host.replaceChildren(probe);
   // all dates share one column, as wide as the widest of them
@@ -640,7 +626,7 @@ export function layoutCv(state, host, options) {
   for (let p = 0; p < count; p += 1) {
     const root = cvRoot(state);
     setDates(root);
-    const s = sheet(twocol);
+    const s = sheet(b.tpl);
     s.el.dataset.page = p;
     [[flows[0], s.main], [flows[1], s.side]].forEach(([flow, col]) => {
       const parts = (flow[p] || []).map((part) => ({ ...part, el: cutLines(part), first: p === 0 }));

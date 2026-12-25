@@ -2,7 +2,7 @@
 
 import * as store from './store.js';
 import {
-  KINDS, PERSONAL_FIELDS, LANGUAGE_LEVELS, getPath, writeText, formatDate, findSection, findItem, newSection, newItem, itemBlank, sectionPeers,
+  KINDS, PERSONAL_FIELDS, LANGUAGE_LEVELS, getPath, writeText, formatDate, findSection, findItem, newSection, newItem, itemBlank, sectionPeers, tplOf, isDrawn,
 } from './model.js';
 import { moveSectionBy, otherColumn, select, ui, render as renderPreview } from './canvas.js';
 
@@ -109,7 +109,6 @@ function sectionPanel(s) {
   const def = KINDS[s.kind];
   const peers = sectionPeers(st, s);
   const at = peers.indexOf(s);
-  const twocol = st.template === 'twocol';
   const body = [];
   body.push(textField('Nagłówek', `s.${s.id}.title`, { full: true }));
   if (def.type === 'text') body.push(textField('Treść', `s.${s.id}.text`, { rows: 3 }));
@@ -122,7 +121,7 @@ function sectionPanel(s) {
   body.push(h('div', { className: 'section-tools' },
     button('Wyżej', () => { moveSectionBy(s.id, -1); }, { disabled: at <= 0, 'aria-label': `Przenieś wyżej: ${s.title}` }),
     button('Niżej', () => { moveSectionBy(s.id, 1); }, { disabled: at < 0 || at === peers.length - 1, 'aria-label': `Przenieś niżej: ${s.title}` }),
-    twocol && button(s.col === 'side' ? 'Do szerokiej kolumny' : 'Do wąskiej kolumny', () => otherColumn(s)),
+    tplOf(st).cols === 2 && button(s.col === 'side' ? 'Do szerokiej kolumny' : 'Do wąskiej kolumny', () => otherColumn(s)),
     button(s.hidden ? 'Pokaż w CV' : 'Ukryj w CV', () => store.change((x) => { const t = findSection(x, s.id); t.hidden = !t.hidden; })),
     (def.custom) && button('Usuń sekcję', () => {
       store.change((x) => { x.sections = x.sections.filter((t) => t.id !== s.id); });
@@ -204,7 +203,7 @@ function addSection() {
       store.change((x) => x.sections.push(s));
       const field = root.querySelector(`[data-field="s.${s.id}.title"]`);
       if (field) { field.focus(); field.select(); }
-      if (store.get().template !== 'twocol') select(`s.${s.id}`, false);
+      if (tplOf(store.get()).cols !== 2) select(`s.${s.id}`, false);
     })));
 }
 
@@ -215,7 +214,7 @@ export function render() {
   const scroll = root.scrollTop;
   const active = document.activeElement;
   const focus = root.contains(active) ? { field: active.dataset.field, label: active.getAttribute('aria-label'), text: active.textContent, at: active.selectionStart } : null;
-  const sections = st.sections.filter((s) => st.template === 'twocol' || s.kind !== 'contact');
+  const sections = st.sections.filter((s) => isDrawn(st, s));
   root.replaceChildren(personal(), ...sections.map(sectionPanel), addSection(), gdprPanel(),
     h('datalist', { id: 'levels' }, LANGUAGE_LEVELS.map((l) => h('option', { value: l }))));
   root.scrollTop = scroll;

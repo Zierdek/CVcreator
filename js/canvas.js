@@ -3,7 +3,7 @@
 import * as store from './store.js';
 import {
   KINDS, RANGES, findItem, findSection, getPath, setPath, writeText, splitLines, itemBlank, sectionBlank, newItem,
-  layoutOf, layoutValue, blockStyle, moveSection, sectionPeers,
+  layoutOf, layoutValue, blockStyle, moveSection, sectionPeers, tplOf, sideOf, photoSideOf, columnOf,
 } from './model.js';
 import { layoutCv, gapsOf, listInline, MM } from './render.js';
 import { untypo } from './typo.js';
@@ -398,7 +398,7 @@ export function moveSectionBy(id, step) {
   say(`${s0.title}: miejsce ${peers.indexOf(s0) + step + 1} z ${peers.length}`);
 }
 export function otherColumn(s0) {
-  if (store.get().template !== 'twocol') return;
+  if (tplOf(store.get()).cols !== 2) return;
   store.change((s) => { const x = findSection(s, s0.id); x.col = x.col === 'side' ? 'main' : 'side'; });
   say(`${s0.title}: przeniesiono do ${findSection(store.get(), s0.id).col === 'side' ? 'wąskiej' : 'szerokiej'} kolumny`);
   afterMove(`s.${s0.id}`);
@@ -466,7 +466,7 @@ const ACTIONS = {
   section: (id) => select(`s.${findItem(store.get(), id.slice(2)).section.id}`),
   format: (id) => store.change((s) => {
     const x = findSection(s, id.slice(2));
-    x.format = listInline(x, x.items, s.template) ? 'lines' : 'inline';
+    x.format = listInline(s, x, x.items) ? 'lines' : 'inline';
   }),
   remove: removeBlock,
   reset: (id) => store.change((s) => { delete layoutOf(s).blocks[id]; }, { source: 'layout' }),
@@ -534,7 +534,7 @@ function showSelection() {
   if (itemEl && itemEl.closest('.sec')?.querySelectorAll('[data-block^="i."]').length > 1) {
     const first = blockAt(itemEl.dataset.block);
     const r = inCanvas(first.getBoundingClientRect());
-    const dates = st.template === 'modern' && !first.classList.contains('line-item') ? 10.2 * layoutValue(st, 'size') * (96 / 72) * scale : 0;
+    const dates = first.classList.contains('line-item') ? 0 : tplOf(st).dateCol * layoutValue(st, 'size') * (96 / 72) * scale;
     place(gripI, r.left - 26 - dates, r.top - 1);
     gripI.dataset.id = itemEl.dataset.block;
   }
@@ -554,7 +554,7 @@ function showSelection() {
 }
 
 function showDividers(st) {
-  const sheets = st.template === 'twocol' ? [...pages.querySelectorAll('.sheet')] : [];
+  const sheets = tplOf(st).cols === 2 ? [...pages.querySelectorAll('.sheet')] : [];
   while (dividers.length > sheets.length) dividers.pop().remove();
   while (dividers.length < sheets.length) {
     const d = el('div', 'divider', { role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Szerokość wąskiej kolumny', title: 'Przeciągnij, aby zmienić szerokość kolumn' });
@@ -592,7 +592,7 @@ function showBar(st, id) {
   const show = (act, on) => { btn(act).hidden = !on; };
   const section = k === 's' ? findSection(st, id.slice(2)) : null;
   show('section', k === 'i');
-  show('column', !!section && st.template === 'twocol');
+  show('column', !!section && tplOf(st).cols === 2);
   show('format', !!section && KINDS[section.kind].type === 'list');
   show('up', k === 's' || k === 'i');
   show('down', k === 's' || k === 'i');
@@ -602,11 +602,11 @@ function showBar(st, id) {
   bar.querySelectorAll('.steps').forEach((x) => { x.hidden = !id || id === 'photo' || id === 'gdpr'; });
   btn('remove').textContent = k === 'i' ? 'Usuń' : 'Ukryj';
   if (section && KINDS[section.kind].type === 'list') {
-    btn('format').textContent = listInline(section, section.items, st.template) ? 'W osobnych wierszach' : 'W jednym ciągu';
+    btn('format').textContent = listInline(st, section, section.items) ? 'W osobnych wierszach' : 'W jednym ciągu';
   }
   if (!id) return;
   const elNow = blockAt(id);
-  const now = id === 'photo' ? (st.design.photoSide || (st.template === 'classic' ? 'right' : 'left')) : getComputedStyle(elNow).textAlign.replace('start', 'left');
+  const now = id === 'photo' ? photoSideOf(st) : getComputedStyle(elNow).textAlign.replace('start', 'left');
   ['left', 'center', 'right'].forEach((a) => btn(a).setAttribute('aria-pressed', String(a === now)));
   if (section) {
     const peers = sectionPeers(st, section).filter((x) => !x.hidden);
@@ -711,7 +711,7 @@ function dropTarget(id, x, y) {
   if (kindOf(id) === 'i') {
     list = findItem(st, id.slice(2)).section.items.map((i) => `i.${i.id}`);
   } else {
-    if (st.template === 'twocol') {
+    if (tplOf(st).cols === 2) {
       const sheet = [...pages.querySelectorAll('.sheet')].reduce((best, s) => (s.getBoundingClientRect().top <= y || !best ? s : best), null);
       const side = sheet.querySelector('.side').getBoundingClientRect();
       const main = sheet.querySelector('.main').getBoundingClientRect();
@@ -719,7 +719,7 @@ function dropTarget(id, x, y) {
       col = (x > mid) === (side.left > main.left) ? 'side' : 'main';
       home = pages.querySelector(col === 'side' ? '.side' : '.main').getBoundingClientRect();
     }
-    list = st.sections.filter((s) => !col || s.col === col).map((s) => `s.${s.id}`);
+    list = st.sections.filter((s) => !col || columnOf(st, s) === col).map((s) => `s.${s.id}`);
   }
   const spots = list.map((bid) => ({ bid, r: span(bid) })).filter((s) => s.r);
   const others = spots.filter((s) => s.bid !== id);
@@ -810,7 +810,7 @@ function setUpDragging() {
     d.focus({ preventScroll: true });
     d.setPointerCapture(e.pointerId);
     const w0 = layoutValue(store.get(), 'sideW');
-    const sign = store.get().design.sideLeft ? 1 : -1;
+    const sign = sideOf(store.get()) === 'left' ? 1 : -1;
     const onMove = (m) => {
       setSideWidth(w0 + (sign * (m.clientX - e.clientX)) / scale / MM);
       const r = inCanvas(d.getBoundingClientRect());
@@ -825,7 +825,7 @@ function setUpDragging() {
   overlay.addEventListener('keydown', (e) => {
     if (!e.target.closest('.divider') || !/^Arrow(Left|Right)$/.test(e.key)) return;
     e.preventDefault();
-    const dir = (e.key === 'ArrowRight' ? 1 : -1) * (store.get().design.sideLeft ? 1 : -1);
+    const dir = (e.key === 'ArrowRight' ? 1 : -1) * (sideOf(store.get()) === 'left' ? 1 : -1);
     setSideWidth(layoutValue(store.get(), 'sideW') + dir * (e.shiftKey ? 5 : 1));
   });
 }
