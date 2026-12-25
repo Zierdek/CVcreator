@@ -46,7 +46,7 @@ export const ACCENTS = [
 export const RANGES = {
   mx: [10, 32, 1, 'mm', 'Marginesy boczne'],
   my: [10, 32, 1, 'mm', 'Margines górny i dolny'],
-  size: [9.5, 12, 0.25, 'pt', 'Wielkość tekstu'],
+  size: [10, 12, 0.25, 'pt', 'Wielkość tekstu'],
   lead: [1.1, 1.7, 0.02, '', 'Odstęp między wierszami'],
   gap: [2, 14, 0.5, 'mm', 'Odstęp między sekcjami'],
   sideW: [38, 75, 1, 'mm', 'Szerokość wąskiej kolumny'],
@@ -130,7 +130,7 @@ export const PERSONAL_FIELDS = [
   { k: 'phone', label: 'Telefon', type: 'tel' },
   { k: 'email', label: 'E-mail', type: 'email' },
   { k: 'location', label: 'Miejscowość' },
-  { k: 'birthDate', label: 'Data urodzenia (nieobowiązkowo)' },
+  { k: 'birthDate', label: 'Data urodzenia' },
   { k: 'linkedin', label: 'LinkedIn' },
   { k: 'website', label: 'Strona internetowa' },
 ];
@@ -234,9 +234,10 @@ export function getPath(state, path) {
   if (!target) return '';
   return line === null ? target[key] : splitLines(target[key])[line] ?? '';
 }
-export function setPath(state, path, value) {
+export function setPath(state, path, raw) {
   const { target, key, line } = resolve(state, path);
   if (!target) return;
+  const value = typeof raw === 'string' ? raw.normalize('NFC') : raw;
   if (line === null) {
     target[key] = value;
   } else {
@@ -268,7 +269,49 @@ export function formatDate(v) {
   const m = /^(\d{4})-(\d{2})$/.exec(v || '');
   return m ? `${m[2]}.${m[1]}` : String(v ?? '');
 }
+// Write what somebody typed: dates are recognised, "obecnie" means the entry is still going on.
+export function writeText(state, path, text) {
+  const key = path.split('.').pop();
+  const hit = /^i\./.test(path) && findItem(state, path.split('.')[1]);
+  const field = hit && KINDS[hit.section.kind].fields.find((f) => f.k === key);
+  if (!field || field.role !== 'date') {
+    setPath(state, path, text);
+    return;
+  }
+  const t = String(text).trim();
+  if (key === 'end' && 'current' in hit.item) {
+    hit.item.current = isNowWord(t);
+    hit.item.end = hit.item.current ? '' : parseDate(t);
+  } else {
+    hit.item[key] = parseDate(t);
+  }
+}
 export const isNowWord = (t) => /^(obecnie|nadal|teraz|dziś|dzisiaj|do dziś|do teraz|w trakcie)$/i.test(String(t).trim());
+
+/* ---------- layout ---------- */
+
+// Default order, columns, spacing, fonts and alignment. Texts, section names and hidden sections stay.
+export function resetLayout(state) {
+  const rank = (s) => (DEFAULT_ORDER.indexOf(s.kind) + 100) % 100;
+  state.sections = state.sections.map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([s]) => s);
+  state.sections.forEach((s) => { s.col = KINDS[s.kind].col; delete s.format; });
+  state.design = defaultDesign();
+  state.layout = {};
+}
+
+export function moveSection(state, id, toIndex, col) {
+  const from = state.sections.findIndex((s) => s.id === id);
+  if (from < 0) return;
+  const [s] = state.sections.splice(from, 1);
+  if (col) s.col = col;
+  state.sections.splice(toIndex > from ? toIndex - 1 : toIndex, 0, s);
+}
+
+// Sections in the same visible sequence as this one, for moving it up and down.
+export function sectionPeers(state, section) {
+  const twocol = state.template === 'twocol';
+  return state.sections.filter((s) => (twocol ? s.col === section.col : s.kind !== 'contact'));
+}
 
 /* ---------- older saves ---------- */
 

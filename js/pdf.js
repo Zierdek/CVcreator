@@ -228,7 +228,7 @@ async function photoJpeg(img) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+  ctx.drawImage(img, (canvas.width - w) * 0.5, (canvas.height - h) * 0.3, w, h);
   const blob = await new Promise((r) => { canvas.toBlob(r, 'image/jpeg', 0.92); });
   return { bytes: new Uint8Array(await blob.arrayBuffer()), w: canvas.width, h: canvas.height };
 }

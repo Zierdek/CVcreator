@@ -1,4 +1,4 @@
-// Polish typography, applied when text is drawn. What the user typed is stored unchanged.
+// Polish typography, applied when text is drawn; the form keeps what was typed there.
 
 const NBSP = '\u00a0';
 const UNITS =

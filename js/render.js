@@ -15,7 +15,7 @@ const PAGE_H = 297;
 function h(tag, cls, ...children) {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
-  el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== ''));
+  el.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== ''));
   return el;
 }
 
@@ -34,6 +34,13 @@ export function fillText(el, text, links = false) {
     at = m.index + m[0].length;
   }
   if (at < t.length) el.append(t.slice(at));
+}
+
+// Space above sections and entries, and below a heading, in mm.
+export function gapsOf(state) {
+  const gap = layoutValue(state, 'gap');
+  const compact = state.template === 'compact';
+  return { section: gap, entry: gap * (compact ? 0.5 : 0.56), below: compact ? 0.7 : 1.3 };
 }
 
 /* ---------- what to draw ---------- */
@@ -66,7 +73,7 @@ class Builder {
     el.dataset.path = path;
     el.dataset.ph = ph;
     el.contentEditable = PLAINTEXT ? 'plaintext-only' : 'true';
-    el.tabIndex = -1;
+    el.tabIndex = -1; // Tab moves between blocks, Enter starts editing
     el.spellcheck = false;
     el.setAttribute('role', 'textbox');
     el.setAttribute('aria-label', ph);
@@ -91,7 +98,10 @@ class Builder {
   }
 
   block(id, el) {
-    if (this.mode === 'edit') el.dataset.block = id;
+    if (this.mode === 'edit') {
+      el.dataset.block = id;
+      el.tabIndex = 0;
+    }
     el.classList.add('b');
     const o = blockStyle(this.state, id);
     if (o.align) el.style.textAlign = o.align;
@@ -112,7 +122,10 @@ class Builder {
     const p = this.state.personal;
     const parts = this.samples && this.personalBlank() && !String(this.ui.focusPath || '').startsWith('p.')
       ? [this.sample('p.firstName', SAMPLE.personal.firstName), this.sample('p.lastName', SAMPLE.personal.lastName)]
-      : [this.field('p.firstName', p.firstName, { ph: 'Imię', show: true }), this.field('p.lastName', p.lastName, { ph: 'Nazwisko', show: true })];
+      : ['firstName', 'lastName'].map((k, i) => this.field(`p.${k}`, p[k], {
+        ph: ['Imię', 'Nazwisko'][i],
+        show: String(this.ui.focusPath || '').startsWith('p.') || !(filled(p.firstName) || filled(p.lastName)),
+      }));
     const both = parts.filter(Boolean);
     if (!both.length) return null;
     const el = h('h1', 'name', join(both, ' '));
@@ -165,7 +178,7 @@ class Builder {
   // the user's extra space above a part of the header
   space(id, el) {
     const { before } = blockStyle(this.state, id);
-    if (before) el.style.marginTop = `calc(var(--${id}-gap, 0mm) + ${before}mm)`;
+    if (before) el.style.marginTop = `max(0mm, calc(var(--${id}-gap, 0mm) + ${before}mm))`;
     return el;
   }
 
@@ -191,6 +204,11 @@ class Builder {
 
   /* ----- sections ----- */
 
+  // a blank item is drawn only while somebody is filling it in
+  shows(it, s) {
+    return !itemBlank(it) || (this.mode === 'edit' && (this.ui.item === it.id || this.ui.fill === s.id));
+  }
+
   sections(col) {
     const { state, tpl } = this;
     return state.sections.filter((s) => {
@@ -201,8 +219,7 @@ class Builder {
   }
 
   gaps() {
-    const gap = layoutValue(this.state, 'gap');
-    return { section: gap, entry: gap * (this.tpl.id === 'compact' ? 0.5 : 0.56), below: this.tpl.id === 'compact' ? 0.7 : 1.3 };
+    return gapsOf(this.state);
   }
 
   // A section as a list of units: the smallest pieces a page break may fall between.
@@ -232,8 +249,9 @@ class Builder {
     }
     units.push(...body);
     if (ghost && this.mode === 'edit') units.forEach((u) => u.el.classList.add('ghost'));
-    units[0].gap += blockStyle(this.state, `s.${s.id}`).before || 0;
+    units[0].extra = (units[0].extra || 0) + (blockStyle(this.state, `s.${s.id}`).before || 0);
     units[0].lead = true;
+    units.forEach((u) => { u.gap = Math.max(0, u.gap + (u.extra || 0)); });
     return units;
   }
 
@@ -248,14 +266,14 @@ class Builder {
     const lines = splitLines(text);
     return lines.map((t, i) => {
       const f = ghost ? this.sample(`s.${s.id}.text`, t)
-        : this.field(`s.${s.id}.text#${i}`, t, { ph: KINDS[s.kind].ph, show: lines.length === 1 });
+        : this.field(`s.${s.id}.text#${i}`, t, { ph: KINDS[s.kind].ph, show: this.ui.fill === s.id && lines.length === 1 });
       return f && { el: tagged(h('p', 'u para', f), 'P'), key: `t:${s.id}:${i}`, sec: s, kind: 'para', gap: 1.4 };
     }).filter(Boolean);
   }
 
   listUnits(s, ghost) {
     const src = ghost ? SAMPLE[s.kind] || [{ name: KINDS[s.kind].ph || 'Pozycja listy' }] : s.items;
-    const items = src.filter((it) => ghost || this.mode === 'edit' || !itemBlank(it));
+    const items = src.filter((it) => ghost || this.shows(it, s));
     const cell = (it, key, label) => (ghost ? this.sample(`s.${s.id}:${key}`, it[key])
       : this.field(`i.${it.id}.${key}`, it[key], { ph: label, show: key === 'name' }));
     const inline = listInline(s, items, this.tpl.id);
@@ -283,10 +301,10 @@ class Builder {
     const gaps = this.gaps();
     const units = [];
     src.forEach((it) => {
-      if (!ghost && this.mode !== 'edit' && itemBlank(it)) return;
+      if (!ghost && !this.shows(it, s)) return;
       const by = (role) => def.fields.filter((f) => f.role === role);
-      // an entry without its main fields shows what is still missing
-      const missing = !ghost && !(by('title').some((f) => filled(it[f.k])) && by('org').some((f) => filled(it[f.k])));
+      // empty fields are offered only in a new entry and in the one being edited
+      const missing = !ghost && this.mode === 'edit' && (itemBlank(it) || this.ui.item === it.id);
       const cell = (f, show = missing) => (ghost ? this.sample(`s.${s.id}:${f.k}`, it[f.k])
         : this.field(`i.${it.id}.${f.k}`, it[f.k], { ph: f.label, show }));
       const title = join(by('title').map((f) => cell(f)).filter(Boolean), ', ');
@@ -302,7 +320,7 @@ class Builder {
       const lines = desc ? splitLines(it[desc.k]) : [];
       const drawn = lines.map((t, i) => {
         const f = ghost ? this.sample(`s.${s.id}:${desc.k}`, t)
-          : this.field(`i.${it.id}.${desc.k}#${i}`, t, { ph: 'Opis', show: missing && lines.length === 1 });
+          : this.field(`i.${it.id}.${desc.k}#${i}`, t, { ph: 'Opis', show: missing });
         return f && { f, i };
       }).filter(Boolean);
       const bullets = drawn.length > 1;
@@ -319,7 +337,7 @@ class Builder {
         gap: n ? (this.tpl.id === 'compact' ? 0.2 : 0.55) : (this.tpl.id === 'compact' ? 0.4 : 0.9),
       }));
       if (drawn.length) units[first].keep = true;
-      if (!ghost) units[first].gap += blockStyle(this.state, `i.${it.id}`).before || 0;
+      if (!ghost) units[first].extra = blockStyle(this.state, `i.${it.id}`).before || 0;
       for (let k = first; k < units.length; k += 1) units[k].group = `${s.id}:${it.id || first}`;
     });
     return units;
@@ -402,7 +420,7 @@ function group(builder, units, into, atPageTop) {
   let sec = null; let secEl = null; let item = null; let itemEl = null; let ul = null;
   units.forEach((part, i) => {
     const u = part.unit;
-    let gap = i === 0 && atPageTop ? (part.first ? part.first.before : 0) : u.gap;
+    let gap = i === 0 && atPageTop ? (part.first ? part.unit.before : 0) : u.gap;
     if (part.from) gap = 0;
     const give = (el) => { if (gap) el.style.marginTop = `${gap}mm`; gap = 0; };
     if (u.sec !== sec) {
@@ -480,7 +498,7 @@ function paginate(units, capacity) {
     let j = i;
     for (; j < units.length; j += 1) {
       const u = units[j];
-      const gap = j === i ? (pages.length ? 0 : (u.before || 0) * MM) : u.gap * MM;
+      const gap = j === i ? (pages.length ? 0 : u.before * MM) : u.gap * MM;
       const height = u.h - (j === i ? done * u.lineH : 0);
       if (j > i) offer(breakCost(units, j), j, 0);
       if (y + gap + height > cap + 0.5) {
@@ -592,7 +610,7 @@ export function layoutCv(state, host, options) {
     u.h = u.el.getBoundingClientRect().height;
     u.lineH = parseFloat(getComputedStyle(u.el).lineHeight) || u.h;
     u.splits = (u.kind === 'para' || u.kind === 'desc') && u.h > u.lineH * 4.5;
-    u.before = userBefore(state, u);
+    u.before = Math.max(0, userBefore(state, u));
   });
 
   // 2. break into pages, keeping room for the RODO clause at the bottom of the last one
@@ -619,7 +637,7 @@ export function layoutCv(state, host, options) {
     const s = sheet(twocol);
     s.el.dataset.page = p;
     [[flows[0], s.main], [flows[1], s.side]].forEach(([flow, col]) => {
-      const parts = (flow[p] || []).map((part) => ({ ...part, el: cutLines(part), first: p === 0 ? { before: part.unit.before || 0 } : null }));
+      const parts = (flow[p] || []).map((part) => ({ ...part, el: cutLines(part), first: p === 0 }));
       if (col) group(b, parts, col, true);
     });
     if (gdpr && p === count - 1) s.body.append(gdpr);
@@ -628,5 +646,6 @@ export function layoutCv(state, host, options) {
   }
   host.replaceChildren();
   const describe = (f) => f.map((page) => page.map((x) => `${x.unit.key}/${x.from}-${x.to}`).join(' ')).join(' | ');
-  return { sheets, count, hasGhosts: b.hasGhosts, signature: `${describe(flows[0])} || ${describe(flows[1])}` };
+  const lastFill = Math.max(...flows.map((f) => used(f[count - 1]))) / full;
+  return { sheets, count, lastFill, hasGhosts: b.hasGhosts, signature: `${describe(flows[0])} || ${describe(flows[1])}` };
 }

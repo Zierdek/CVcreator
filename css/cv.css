@@ -176,6 +176,7 @@
   width: var(--photo-w);
   height: var(--photo-h);
   object-fit: cover;
+  object-position: 50% 30%; /* js/pdf.js crops the same way */
 }
 
 .cv .has-photo {
