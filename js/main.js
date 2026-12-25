@@ -1,10 +1,11 @@
 import * as store from './store.js';
-import { fontsOf, hasContent } from './model.js';
-import { layoutCv } from './render.js';
+import { hasContent } from './model.js';
+import { layoutCv, loadFonts } from './render.js';
 import { makePdf } from './pdf.js';
 import { ui, initCanvas, render as renderPreview, zoomBy, fitZoom, say } from './canvas.js';
 import * as form from './form.js';
 import * as design from './design.js';
+import { initGallery } from './gallery.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,19 +21,6 @@ function toast(text, undoable = false) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 7000);
 }
 $('toast').lastElementChild.addEventListener('click', () => { store.undo(); $('toast').hidden = true; });
-
-/* ---------- fonts ---------- */
-
-// Measuring needs the real fonts, so wait for those the CV uses.
-const ready = new Set();
-async function fontsFor(state) {
-  const { body, head } = fontsOf(state);
-  const names = [...new Set([body.name, head.name, ...(body.tab ? [`${body.name} Tab`] : [])])].filter((n) => !ready.has(n));
-  if (!names.length) return false;
-  await Promise.all(names.flatMap((n) => ['400', '700', 'italic 400', 'italic 700'].map((s) => document.fonts.load(`${s} 16px '${n}'`, '0ąż')))).catch(() => {});
-  names.forEach((n) => ready.add(n));
-  return true;
-}
 
 /* ---------- drawing ---------- */
 
@@ -53,7 +41,7 @@ function showInfo() {
 
 function draw(what = { source: '' }) {
   const st = store.get();
-  fontsFor(st).then((fresh) => { if (fresh) { renderPreview(); design.render(); showInfo(); } });
+  loadFonts(st).then((fresh) => { if (fresh) { renderPreview(); design.render(); showInfo(); } });
   if (!ui.composing) renderPreview({ keep: what.source === 'canvas' });
   if (what.source === 'canvas') form.sync();
   else if (what.source === 'form') form.sync();
@@ -101,7 +89,7 @@ async function exportPdf() {
   const btn = $('pdf');
   btn.disabled = true;
   try {
-    await fontsFor(st);
+    await loadFonts(st);
     const { sheets } = layoutCv(st, $('host'), { mode: 'export' });
     $('export').replaceChildren(...sheets);
     const { blob, missing } = await makePdf(sheets.map((s) => s.firstElementChild), { title: fileName(st.personal) });
@@ -155,7 +143,7 @@ $('ghosts').addEventListener('change', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || $('gallery').open) return;
   const k = e.key.toLowerCase();
   if (k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
   if (k === 'y') { e.preventDefault(); redo(); }
@@ -176,6 +164,7 @@ store.subscribe((what) => {
 });
 initCanvas({ toast });
 form.initForm($('content'), { toast });
+initGallery({ toast });
 design.initDesign($('design'), { toast });
 show('content');
-fontsFor(store.get()).then(() => draw());
+loadFonts(store.get()).then(() => draw());

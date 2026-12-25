@@ -5,13 +5,24 @@ import {
   KINDS, CONTACT_KEYS, TEXT_STYLES, PERSONAL_FIELDS, tplOf, fontsOf, accentOf, fontStack, layoutValue, blockStyle, sideOf, photoSideOf,
   isDrawn, columnOf, filled, itemBlank, sectionBlank, formatDate, splitLines,
 } from './model.js';
-import { SAMPLE } from './sample.js';
+import { SAMPLE, SILHOUETTE } from './sample.js';
 import { typo, NO_BREAK } from './typo.js';
 import { palette } from './color.js';
 import { icon } from './icons.js';
 
 export const MM = 96 / 25.4; // CSS pixels in a millimetre
 const PAGE_H = 297;
+
+// Measuring needs the real fonts, so wait for those a CV uses. True when any of them is new.
+const ready = new Set();
+export async function loadFonts(state) {
+  const { body, head } = fontsOf(state);
+  const names = [...new Set([body.name, head.name, ...(body.tab ? [`${body.name} Tab`] : [])])].filter((n) => !ready.has(n));
+  if (!names.length) return false;
+  await Promise.all(names.flatMap((n) => ['400', '700', 'italic 400', 'italic 700'].map((s) => document.fonts.load(`${s} 16px '${n}'`, '0ąż')))).catch(() => {});
+  names.forEach((n) => ready.add(n));
+  return true;
+}
 
 /* ---------- small DOM helpers ---------- */
 
@@ -184,9 +195,11 @@ class Builder {
 
   photo() {
     const { photo, showPhoto } = this.state;
-    if (!photo || !showPhoto) return null;
+    // thumbnails show where a photo goes, except next to a monogram
+    const src = photo || (this.mode === 'thumb' && !this.tpl.monogram && SILHOUETTE);
+    if (!src || !showPhoto) return null;
     const img = h('img', 'photo');
-    img.src = photo;
+    img.src = src;
     img.alt = 'Zdjęcie';
     img.draggable = false;
     return this.space('photo', this.block('photo', h('div', 'photo-box', img)));

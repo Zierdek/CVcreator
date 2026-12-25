@@ -159,11 +159,10 @@ textarea { min-height: 60px; resize: vertical; overflow: hidden; }
 .design-group > * + * { margin-top: 12px; }
 .design-group > legend + * { margin-top: 0; }
 
-.templates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.template { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 8px; text-align: left; }
-.template[aria-checked="true"] { border-color: #333; box-shadow: inset 0 0 0 1px #333; }
-.template strong { margin-top: 8px; font-weight: 600; }
-.template small { line-height: 1.35; }
+.current { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; }
+.current > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.current strong { font-weight: 600; }
+.current button { margin-top: 8px; }
 .thumb { position: relative; display: block; width: 100%; aspect-ratio: 210 / 297; overflow: hidden; border: 1px solid var(--line); background: #fff; pointer-events: none; }
 .thumb .cv { position: absolute; top: 0; left: 0; width: 210mm; transform-origin: 0 0; }
 
@@ -185,6 +184,44 @@ textarea { min-height: 60px; resize: vertical; overflow: hidden; }
 .accent input { width: 16px; height: 16px; margin-right: 6px; padding: 0; border: 0; background: none; cursor: pointer; }
 .accent input::-webkit-color-swatch-wrapper { padding: 0; }
 .accent input::-webkit-color-swatch { border: 1px solid #8a8a84; border-radius: 3px; }
+
+/* ---------- template gallery ---------- */
+
+.gallery {
+  width: min(1240px, 100vw - 48px);
+  height: min(900px, 100vh - 48px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+}
+.gallery[open] { display: flex; flex-direction: column; }
+.gallery::backdrop { background: rgb(30 30 28 / 0.55); }
+.gallery-head { display: flex; flex: none; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; padding: 16px 24px 14px; border-bottom: 1px solid var(--line); }
+.gallery-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.gallery-head .close { margin-left: auto; }
+.filters { display: flex; flex: 0 0 100%; flex-wrap: wrap; gap: 6px; }
+.gallery-body { flex: 1; min-height: 0; overflow-y: auto; background: var(--bg); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 26px 24px; margin: 0; padding: 24px; list-style: none; }
+.card { flex-direction: column; align-items: stretch; justify-content: flex-start; width: 100%; padding: 0; border: 0; border-radius: 2px; background: none; text-align: left; }
+.card:hover:not(:disabled) { background: none; }
+.card .thumb { border-color: #cfcfca; transition: box-shadow 0.12s; }
+.card:hover .thumb { box-shadow: 0 0 0 3px #b9b9b3; }
+.card:focus-visible { outline: 0; }
+.card:focus-visible .thumb { box-shadow: 0 0 0 3px var(--mark); }
+.card[aria-current] .thumb { box-shadow: 0 0 0 2px #333; }
+.card[aria-current]:focus-visible .thumb { box-shadow: 0 0 0 2px #333, 0 0 0 5px var(--mark); }
+.card strong { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; font-weight: 600; }
+.card small { line-height: 1.35; }
+.tag { padding: 0 6px; border-radius: 3px; background: #333; color: #fff; font-size: 12px; font-weight: 400; }
+.dots { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px 0 0 -4px; }
+.swatch { width: 26px; min-width: 0; min-height: 26px; padding: 0; border: 0; border-radius: 50%; background: none !important; }
+.swatch::before { width: 16px; height: 16px; border-radius: 50%; background: var(--c); content: ''; }
+.swatch[aria-checked="true"]::before { outline: 2px solid #333; outline-offset: 2px; }
 
 /* ---------- preview ---------- */
 
@@ -312,6 +349,11 @@ textarea { min-height: 60px; resize: vertical; overflow: hidden; }
   .link, .toast button { min-height: 0; }
   .zoom button { min-height: 34px; }
   .grip { width: 26px; min-height: 30px; }
+  .gallery { width: 100vw; height: 100dvh; border-radius: 0; }
+  .gallery-head { padding: 10px 12px; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 14px; padding: 14px 12px; }
+  .dots { gap: 0; }
+  .swatch { width: 28px; min-height: 34px; }
   /* smaller text would make phones zoom in on every field */
   input[type="text"], input[type="tel"], input[type="email"], select, textarea { min-height: 40px; font-size: 16px; }
 }

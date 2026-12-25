@@ -2,9 +2,10 @@
 
 import * as store from './store.js';
 import {
-  TEMPLATES, FONTS, ACCENTS, RANGES, TEXT_STYLES, fontById, tplOf, sideOf, photoSideOf, photoMoves, layoutOf, layoutValue, resetLayout, fontStack,
+  FONTS, ACCENTS, RANGES, TEXT_STYLES, fontById, tplOf, sideOf, photoSideOf, photoMoves, layoutOf, layoutValue, resetLayout, fontStack,
 } from './model.js';
-import { layoutCv, MM } from './render.js';
+import { layoutCv } from './render.js';
+import { drawThumb, openGallery } from './gallery.js';
 import { h } from './form.js';
 
 let root; let host; let toast;
@@ -13,42 +14,20 @@ let thumbTimer = 0;
 const num = (v, unit) => `${String(Math.round(v * 100) / 100).replace('.', ',')}${unit ? ` ${unit}` : ''}`;
 const group = (title, ...body) => h('fieldset', { className: 'design-group' }, h('legend', {}, title), body);
 
-function templates() {
-  const now = store.get().template;
-  return h('div', { className: 'templates', role: 'radiogroup', 'aria-label': 'Szablon' }, TEMPLATES.map((t) => {
-    const b = h('button', {
-      type: 'button', className: 'template', role: 'radio', 'aria-checked': String(t.id === now), tabIndex: t.id === now ? 0 : -1,
-      onclick: () => store.change((s) => { s.template = t.id; }),
-    }, h('span', { className: 'thumb' }), h('strong', {}, t.name), h('small', {}, t.desc));
-    b.dataset.tpl = t.id;
-    b.addEventListener('keydown', (e) => {
-      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      const i = TEMPLATES.findIndex((x) => x.id === t.id);
-      const next = TEMPLATES[(i + step + TEMPLATES.length) % TEMPLATES.length];
-      store.change((s) => { s.template = next.id; });
-      root.querySelector(`[data-tpl="${next.id}"]`).focus();
-    });
-    return b;
-  }));
+// The template in use; the others are in the gallery.
+function template(tpl) {
+  return h('div', { className: 'current' },
+    h('span', { className: 'thumb' }),
+    h('div', {},
+      h('strong', {}, tpl.name),
+      h('small', {}, tpl.desc),
+      h('button', { type: 'button', id: 'change-template', 'aria-haspopup': 'dialog', onclick: openGallery }, 'Zmień szablon')));
 }
 
-// Small pictures of the first page in every template, with the user's own text where there is any.
-function thumbs() {
+function thumb() {
   clearTimeout(thumbTimer);
   if (root.hidden) return;
-  thumbTimer = setTimeout(() => {
-    const st = store.get();
-    root.querySelectorAll('.template').forEach((b) => {
-      const box = b.querySelector('.thumb');
-      const r = layoutCv({ ...st, template: b.dataset.tpl }, host, { mode: 'thumb' });
-      const first = r.sheets[0];
-      first.setAttribute('inert', '');
-      first.style.transform = `scale(${box.clientWidth / (210 * MM)})`;
-      box.replaceChildren(first);
-    });
-  }, 60);
+  thumbTimer = setTimeout(() => drawThumb(root.querySelector('.thumb'), store.get()), 60);
 }
 
 function slider(key) {
@@ -118,12 +97,12 @@ export function render() {
   const tpl = tplOf(st);
   const scroll = root.scrollTop;
   const active = root.contains(document.activeElement) ? document.activeElement : null;
-  const mark = active && (active.dataset.range ? `[data-range="${active.dataset.range}"]` : active.dataset.tpl ? `[data-tpl="${active.dataset.tpl}"]`
+  const mark = active && (active.dataset.range ? `[data-range="${active.dataset.range}"]` 
     : active.getAttribute('aria-label') ? `[aria-label="${CSS.escape(active.getAttribute('aria-label'))}"]` : null);
   const index = active ? [...root.querySelectorAll('button, select, input')].indexOf(active) : -1;
-  const old = Object.fromEntries([...root.querySelectorAll('.template')].map((b) => [b.dataset.tpl, b.querySelector('.thumb').firstChild]));
+  const old = root.querySelector('.thumb')?.firstChild; // stays until the new one is drawn
   root.replaceChildren(
-    group('Szablon', templates()),
+    group('Szablon', template(tpl)),
     group('Krój pisma',
       fontSelect('Tekst', 'font', `Domyślny (${fontById(tpl.font).name})`),
       fontSelect('Nazwisko i nagłówki', 'headFont', tpl.headFont ? `Domyślny (${fontById(tpl.headFont).name})` : 'Taki sam jak tekst'),
@@ -142,11 +121,11 @@ export function render() {
         onclick: () => { store.change(resetLayout); toast('Przywrócono domyślny układ. Teksty zostały bez zmian.', true); },
       }, 'Przywróć domyślny układ')),
   );
-  root.querySelectorAll('.template').forEach((b) => { const t = old[b.dataset.tpl]; if (t) b.querySelector('.thumb').append(t); });
+  if (old) root.querySelector('.thumb').append(old);
   root.scrollTop = scroll;
   const again = (mark && root.querySelector(mark)) || (index >= 0 && root.querySelectorAll('button, select, input')[index]);
   if (again) again.focus({ preventScroll: true });
-  thumbs();
+  thumb();
 }
 
 // Tighten spacing a little at a time, never below comfortable reading, until one page is saved.
@@ -178,6 +157,5 @@ export function initDesign(el, options) {
   root = el;
   host = document.getElementById('host');
   toast = options.toast;
-  new ResizeObserver(() => thumbs()).observe(root);
-  document.fonts.addEventListener('loadingdone', thumbs);
+  new ResizeObserver(thumb).observe(root);
 }

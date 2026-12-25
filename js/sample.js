@@ -1,6 +1,10 @@
 // Example content. It is only ever drawn as grey placeholder text in the preview
 // and in the template thumbnails; the export never receives it.
 
+// Stands for a photo in the thumbnails, nowhere else.
+export const SILHOUETTE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="360" viewBox="0 0 300 360">'
+  + '<path fill="#d9dbdd" d="M0 0h300v360H0z"/><path fill="#a9adb2" d="M18 360c4-84 58-122 132-122s128 38 132 122z"/><ellipse cx="150" cy="140" rx="62" ry="74" fill="#a9adb2"/></svg>')}`;
+
 export const SAMPLE = {
   personal: {
     firstName: 'Joanna',
