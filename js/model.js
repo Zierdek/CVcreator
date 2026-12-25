@@ -1,5 +1,7 @@
 // Data model: templates, sections, default values, and migration of older saves.
 
+import { isColor } from './color.js';
+
 export const VERSION = 4;
 
 /*
@@ -8,21 +10,29 @@ export const VERSION = 4;
  * (sizes, weights, colours) is in css/cv.css under .tpl-<id>.
  */
 const TRAITS = {
+  group: 'simple', // 'simple' (text and thin lines) or 'graphic' (colour, backgrounds, icons)
+  color: '', // the accent of a graphic template until the user picks another; '' = black
   cols: 1, // 1, or 2 for a main and a side column
-  contact: 'head', // contact details in the 'head', or as a 'section' that can be moved
-  photo: 'left', // side of the header it stands on ('left', 'right'), or 'column': top of the side column
   side: 'right', // where the side column is
+  over: false, // two columns: the header stands above both of them
+  contact: 'head', // contact details in the 'head', or a section of their own: 'section' (a list) or 'line'
+  labels: false, // contact details with their names above them
+  photo: 'left', // side of the header it stands on ('left', 'right'), or 'column': top of the side column
   head: 'stack', // contact under the name ('stack') or next to it ('row')
+  heading: 'above', // section headings 'above' the text, or 'beside' it in a column of their own
+  rules: '', // a thin line 'above' every section or 'under' every heading
+  fill: {}, // coloured areas: { page, side, head }, each 'accent', 'tint' or 'wash' (js/color.js)
+  gdpr: 'page', // the RODO clause runs across the 'page' or stays in the 'main' column
   entry: 'stacked', // title and company on separate lines ('stacked') or on one ('line')
   dates: 'right', // 'right' edge, or in the left 'margin'
   dateCol: 0, // width of that margin, in text sizes
   bullet: '–',
-  orgItalic: false,
+  styles: {}, // bold, italic, capitals where they differ from the usual: { name: { b: false }, org: { i: true } }
   lists: '', // 'inline': skills run on in one line unless the user says otherwise
   minLead: 1.2, // how far "fit on one page" may tighten the lines
   // mm: under a heading, between list lines, above a description, between bullets;
-  // entry: space between entries as a part of the space between sections
-  gaps: { entry: 0.56, below: 1.3, line: 0.3, desc: 0.9, bullet: 0.55 },
+  // section, entry: space above sections and entries, as a part of the "gap" the user sets
+  gaps: { section: 1, entry: 0.56, below: 1.3, line: 0.3, desc: 0.9, bullet: 0.55 },
 };
 
 // d is the template's own layout, which the sliders start from: mx/my margins (mm), size (pt),
@@ -30,7 +40,7 @@ const TRAITS = {
 export const TEMPLATES = [
   {
     id: 'classic', name: 'Klasyczny', desc: 'Jedna kolumna, krój szeryfowy, nazwisko na środku',
-    photo: 'right', bullet: '•', orgItalic: true,
+    photo: 'right', bullet: '•', styles: { org: { i: true } },
     font: 'libertinus', d: { mx: 22, my: 16, size: 10.5, lead: 1.26, gap: 4.8 },
   },
   {
@@ -68,6 +78,11 @@ export const ACCENTS = [
   ['#2b4a3e', 'zielony'],
   ['#6b2737', 'bordowy'],
   ['#5a4632', 'brązowy'],
+  ['#2f5f9e', 'niebieski'],
+  ['#1d6b6b', 'morski'],
+  ['#b0492b', 'ceglany'],
+  ['#6a4c82', 'fioletowy'],
+  ['#3a3f45', 'grafitowy'],
 ];
 
 // Limits of the layout controls: [min, max, step, unit, label]
@@ -231,6 +246,7 @@ export const layoutValue = (state, key) => {
 };
 export const blockStyle = (state, id) => state.layout[state.template]?.blocks?.[id] || {};
 
+export const accentOf = (state) => state.design.accent || tplOf(state).color || '#000000';
 export const sideOf = (state) => state.design.side || tplOf(state).side;
 export const photoSideOf = (state) => state.design.photoSide || tplOf(state).photo;
 export function fontsOf(state) {
@@ -239,7 +255,7 @@ export function fontsOf(state) {
 }
 
 // Contact details are a section of their own only in some templates.
-export const isDrawn = (state, s) => s.kind !== 'contact' || tplOf(state).contact === 'section';
+export const isDrawn = (state, s) => s.kind !== 'contact' || tplOf(state).contact !== 'head';
 export const columnOf = (state, s) => (tplOf(state).cols === 2 ? s.col : 'main');
 
 export const findSection = (state, id) => state.sections.find((s) => s.id === id);
@@ -427,6 +443,7 @@ function normalize(s) {
   st.design.text = { ...base.design.text, ...((s.design || {}).text || {}) };
   if (st.design.sideLeft) st.design.side = 'left'; // how the first version 4 saves put it
   delete st.design.sideLeft;
+  if (!isColor(st.design.accent)) st.design.accent = '';
   if (!fontById(st.design.font)) st.design.font = '';
   if (!fontById(st.design.headFont)) st.design.headFont = '';
   st.layout = s.layout && typeof s.layout === 'object' ? s.layout : {};

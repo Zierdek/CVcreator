@@ -180,6 +180,11 @@ textarea { min-height: 60px; resize: vertical; overflow: hidden; }
 
 .accents { display: flex; flex-wrap: wrap; gap: 6px; }
 .accent i { width: 12px; height: 12px; margin-right: 7px; border-radius: 50%; }
+.accent.own { position: relative; }
+.accent.own.on { border-color: #8a8a84; background: #e4e4e0; }
+.accent input { width: 16px; height: 16px; margin-right: 6px; padding: 0; border: 0; background: none; cursor: pointer; }
+.accent input::-webkit-color-swatch-wrapper { padding: 0; }
+.accent input::-webkit-color-swatch { border: 1px solid #8a8a84; border-radius: 3px; }
 
 /* ---------- preview ---------- */
 
@@ -230,28 +235,28 @@ textarea { min-height: 60px; resize: vertical; overflow: hidden; }
 
 /* text that can be edited */
 .page [data-path] { cursor: text; outline: none; }
-.page [data-path]:hover { background: var(--mark-soft); }
-.page [data-path]:focus { background: #f1f5fa; }
+.page [data-path]:hover { background: var(--edit-hover, var(--mark-soft)); }
+.page [data-path]:focus { background: var(--edit-focus, #f1f5fa); }
 .page [data-path]:empty { display: inline-block; min-width: 1em; }
 .page .g { cursor: text; }
-.page .g:hover { color: #7d7d7d; }
-.page .b { outline: none; border-radius: 1px; }
-.page .b.selected { outline: 1px solid #8fabd0; outline-offset: 3px; }
-.page .b:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
+.page .g:hover { text-decoration: underline 1px; text-underline-offset: 2px; }
+.page .b { outline: none; }
+.page .b.selected { outline: 1px solid var(--edit-mark, #8fabd0); outline-offset: 3px; }
+.page .b:focus-visible { outline: 2px solid var(--edit-mark, var(--mark)); outline-offset: 3px; }
 .page .lifted { opacity: 0.45; }
 
 .overlay { position: absolute; inset: 0; pointer-events: none; }
 .overlay > * { position: absolute; pointer-events: auto; }
 
-.grip { width: 20px; min-height: 22px; padding: 0; border: 0; border-radius: 3px; background: none; cursor: grab; touch-action: none; }
+.grip { z-index: 1; width: 20px; min-height: 22px; padding: 0; border: 0; border-radius: 3px; background: none; cursor: grab; touch-action: none; }
 .grip::before { width: 8px; height: 14px; background: radial-gradient(circle, #8b8b86 1.1px, transparent 1.4px) 0 0 / 4px 4.6px; content: ''; }
 .grip:hover { background: #ececea !important; }
 .dragging, .dragging * { cursor: grabbing !important; user-select: none; }
 
 .handle-y { width: 36px; height: 10px; cursor: ns-resize; touch-action: none; }
-.handle-y::before { position: absolute; top: 4px; left: 4px; width: 28px; height: 3px; border-radius: 2px; background: var(--mark); content: ''; }
+.handle-y::before { position: absolute; top: 4px; left: 4px; width: 28px; height: 3px; border-radius: 2px; outline: 1px solid rgb(255 255 255 / 0.75); background: var(--mark); content: ''; }
 .handle-x { width: 10px; height: 24px; cursor: ew-resize; touch-action: none; }
-.handle-x::before { position: absolute; top: 2px; left: 4px; width: 3px; height: 20px; border-radius: 2px; background: var(--mark); content: ''; }
+.handle-x::before { position: absolute; top: 2px; left: 4px; width: 3px; height: 20px; border-radius: 2px; outline: 1px solid rgb(255 255 255 / 0.75); background: var(--mark); content: ''; }
 
 .divider { width: 12px; cursor: col-resize; touch-action: none; }
 .divider::before { position: absolute; top: 0; bottom: 0; left: 5px; border-left: 1px dashed transparent; content: ''; }
@@ -320,5 +325,6 @@ textarea { min-height: 60px; resize: vertical; overflow: hidden; }
   #print { display: block; }
   #print .cv { break-after: page; }
   #print .cv:last-child { break-after: auto; }
-  #print .sheet { height: 296.9mm; }
+  #print .sheet { height: 296.9mm; } /* a full 297 can spill onto an empty page */
+  #print .body { bottom: calc(var(--my) - 0.1mm); }
 }

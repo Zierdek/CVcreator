@@ -4,6 +4,7 @@
  */
 
 .cv {
+  --pad: 5mm; /* half of the space between two columns */
   --photo-w: 28mm;
   --photo-h: 36mm;
   color: #000;
@@ -54,6 +55,15 @@
   min-width: 0;
 }
 
+/* the user's indent */
+.cv .sec {
+  padding-left: var(--si, 0mm);
+}
+
+.cv .item {
+  padding-left: var(--ii, 0mm);
+}
+
 .cv .u {
   overflow-wrap: break-word;
 }
@@ -77,7 +87,7 @@
 }
 
 .cv h2 {
-  color: var(--accent);
+  color: var(--ink);
   font-size: 1.2em;
   line-height: 1.25;
 }
@@ -176,7 +186,7 @@
 .cols-2 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side);
-  column-gap: 10mm;
+  column-gap: calc(2 * var(--pad));
 }
 
 .cols-2.side-left .body {
@@ -190,6 +200,47 @@
 .cols-2 .side .head > .what,
 .cols-2 .side .when {
   display: block;
+}
+
+/* a header above both columns */
+.over .body {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.over .top {
+  grid-column: 1 / -1;
+  margin-bottom: var(--gap);
+}
+
+.over .main,
+.over .side {
+  grid-row: 2;
+}
+
+/* headings in a column of their own; --label is its width */
+.heading-beside .sec {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  align-items: start;
+}
+
+.heading-beside .sec-body {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  min-width: 0;
+}
+
+/* the RODO clause under the main column */
+.gdpr-main .main {
+  position: relative;
+}
+
+/* names of the contact details */
+.cv .ci-label {
+  display: block;
+  color: var(--soft, #555);
+  font-size: 0.86em;
 }
 
 /* contact details next to the name */
@@ -244,6 +295,79 @@
   min-height: var(--photo-h);
 }
 
+/* ---------- colour ---------- */
+
+/*
+ * The colours come from js/color.js. An area filled with one of them says so with a class, and
+ * the text in it, the grey examples and the editing marks follow.
+ */
+.fill-accent { background-color: var(--accent); }
+.fill-tint { background-color: var(--tint); }
+.fill-wash { background-color: var(--wash); }
+
+.on-accent {
+  --ink: var(--on);
+  --soft: var(--on-soft);
+  --rule: var(--on-rule);
+  --ghost: var(--on-ghost);
+  --edit-hover: var(--on-hover);
+  --edit-focus: var(--on-hover);
+  --edit-mark: var(--on-soft);
+  color: var(--on);
+}
+
+.on-tint {
+  --ink: var(--tint-ink);
+  --ghost: var(--tint-ghost);
+  --edit-hover: var(--tint-hover);
+  --edit-focus: var(--tint-hover);
+}
+
+.on-wash {
+  --ghost: var(--wash-ghost);
+}
+
+/* decoration never gets in the way of clicking or selecting text */
+.cv .deco {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+
+.bg-page {
+  inset: 0;
+}
+
+.bg-side {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: calc(var(--mx) + var(--side) + var(--pad));
+}
+
+.side-left .bg-side {
+  right: auto;
+  left: 0;
+}
+
+.cv .rule {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0.27mm; /* one screen pixel: thinner lines come and go */
+  background-color: var(--rule, #b4b4b4);
+}
+
+.rules-under .h2 {
+  position: relative;
+  padding-bottom: 1.3mm;
+}
+
+.rules-under .h2 .rule {
+  top: auto;
+  bottom: 0;
+}
+
 /* ---------- Klasyczny: one column, serif, centred name ---------- */
 
 .tpl-classic {
@@ -272,10 +396,6 @@
 
 .tpl-classic .contact .ci {
   margin: 0 0.75em;
-}
-
-.tpl-classic .sub {
-  font-style: italic;
 }
 
 .tpl-classic .photo-box {
@@ -381,6 +501,7 @@
 
 /* ---------- the user's text styles ---------- */
 
+.name-b h1, .heading-b h2, .title-b h3 { font-weight: 700; }
 .name-nb h1, .heading-nb h2, .title-nb h3 { font-weight: 400; }
 .org-b .org { font-weight: 700; }
 .name-i h1, .heading-i h2, .title-i h3, .org-i .sub, .org-i .org { font-style: italic; }
@@ -393,7 +514,11 @@
 .cv .g,
 .cv .ghost,
 .cv .f:empty::before {
-  color: #a0a0a0;
+  color: var(--ghost, #a0a0a0);
+}
+
+.cv .ghost .ci-label {
+  color: inherit;
 }
 
 .cv .f:empty::before {

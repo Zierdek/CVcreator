@@ -2,11 +2,12 @@
 // made here, so they always break in the same places.
 
 import {
-  KINDS, CONTACT_KEYS, tplOf, fontsOf, fontStack, layoutValue, blockStyle, sideOf, photoSideOf, isDrawn, columnOf,
+  KINDS, CONTACT_KEYS, TEXT_STYLES, PERSONAL_FIELDS, tplOf, fontsOf, accentOf, fontStack, layoutValue, blockStyle, sideOf, photoSideOf, isDrawn, columnOf,
   filled, itemBlank, sectionBlank, formatDate, splitLines,
 } from './model.js';
 import { SAMPLE } from './sample.js';
 import { typo, NO_BREAK } from './typo.js';
+import { palette } from './color.js';
 
 export const MM = 96 / 25.4; // CSS pixels in a millimetre
 const PAGE_H = 297;
@@ -16,7 +17,7 @@ const PAGE_H = 297;
 function h(tag, cls, ...children) {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
-  el.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== ''));
+  el.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false && c !== ''));
   return el;
 }
 
@@ -42,7 +43,7 @@ export function fillText(el, text, links = false) {
 export function gapsOf(state) {
   const gap = layoutValue(state, 'gap');
   const { gaps } = tplOf(state);
-  return { ...gaps, section: gap, entry: gap * gaps.entry };
+  return { ...gaps, section: gap * gaps.section, entry: gap * gaps.entry };
 }
 
 /* ---------- what to draw ---------- */
@@ -108,8 +109,8 @@ class Builder {
     const o = blockStyle(this.state, id);
     if (o.align) el.style.textAlign = o.align;
     if (o.indent) {
-      el.style.paddingLeft = `${o.indent}mm`;
-      el.style.setProperty(id.startsWith('s.') ? '--si' : '--ii', `${o.indent}mm`);
+      const own = { s: '--si', i: '--ii' }[id.split('.')[0]]; // added to the padding in css/cv.css
+      el.style.setProperty(own || 'padding-left', `${o.indent}mm`);
     }
     return el;
   }
@@ -144,7 +145,8 @@ class Builder {
     return this.space('role', this.block('role', tagged(h('p', 'role', text), 'P')));
   }
 
-  contactItems() {
+  // `labels`: put the name of each detail above it
+  contactItems(labels = false) {
     const p = this.state.personal;
     const none = !CONTACT_KEYS.some((k) => filled(p[k])) && !CONTACT_KEYS.some((k) => this.ui.focusPath === `p.${k}`);
     const src = none && this.samples ? SAMPLE.personal : p;
@@ -156,7 +158,8 @@ class Builder {
       if (this.mode === 'export' && links) {
         el.dataset.href = k === 'email' ? `mailto:${value}` : /^https?:/i.test(value) ? value : `https://${value}`;
       }
-      const label = k === 'birthDate' && /^\d/.test(value) ? 'ur.\u00a0' : null;
+      const label = labels ? h('span', 'ci-label', PERSONAL_FIELDS.find((f) => f.k === k).label)
+        : k === 'birthDate' && /^\d/.test(value) ? 'ur.\u00a0' : null;
       return h('span', 'ci', label, el);
     }).filter(Boolean);
   }
@@ -231,9 +234,10 @@ class Builder {
       ? this.field(`s.${s.id}.title`, s.title, { ph: 'Nagłówek sekcji', show: this.ui.fill === s.id })
       : this.field('', s.title);
     if (title) {
-      const el = tagged(h('h2', 'u h2', title), 'H2');
-      units.push({ el, key: `h:${s.id}`, sec: s, kind: 'h2', keep: true, gap: gaps.section });
-      body[0].gap = gaps.below;
+      const el = tagged(h('h2', 'u h2', title, this.tpl.rules === 'under' && deco('rule')), 'H2');
+      const beside = this.tpl.heading === 'beside';
+      units.push({ el, key: `h:${s.id}`, sec: s, kind: 'h2', keep: true, gap: gaps.section, beside });
+      body[0].gap = beside ? 0 : gaps.below;
     } else {
       body[0].gap = gaps.section;
     }
@@ -246,8 +250,13 @@ class Builder {
   }
 
   contactUnits(s) {
-    return this.contactItems().map((ci, i) => ({
-      el: tagged(h('p', 'u ln', ci), 'P'), key: `c:${s.id}:${i}`, sec: s, kind: 'line', gap: 0.7,
+    if (this.tpl.contact === 'line') {
+      const items = this.contactItems();
+      const el = tagged(h('p', 'u contact', join(items, ' ')), 'P');
+      return items.length ? [{ el, key: `c:${s.id}:${items.length}`, sec: s, kind: 'line', gap: 0 }] : [];
+    }
+    return this.contactItems(this.tpl.labels).map((ci, i) => ({
+      el: tagged(h('p', 'u ln', ci), 'P'), key: `c:${s.id}:${i}`, sec: s, kind: 'line', gap: this.tpl.labels ? 2.3 : 0.7,
     }));
   }
 
@@ -360,14 +369,16 @@ class Builder {
     const flow = (col) => this.sections(col).flatMap((s) => this.sectionUnits(s));
     const main = flow('main');
     const head = this.header();
-    if (head) {
+    const { fill } = this.tpl;
+    if (head && fill.head) head.classList.add(`fill-${fill.head}`, `on-${fill.head}`);
+    if (head && !this.tpl.over) {
       const unit = { el: h('div', 'u', head), key: 'header', kind: 'header', keep: true, gap: 0 };
       main.unshift(unit);
     }
     const side = this.tpl.cols === 2 ? flow('side') : [];
     const photo = this.tpl.photo === 'column' && this.photo();
     if (photo) side.unshift({ el: h('div', 'u', photo), key: 'photo', kind: 'header', keep: true, gap: 0 });
-    return { main, side };
+    return { top: this.tpl.over ? head : null, main, side };
   }
 
   gdpr() {
@@ -405,6 +416,7 @@ export function listInline(state, s, items) {
 
 // Wrap units in their section, entry and list elements.
 function group(builder, units, into, atPageTop) {
+  const { tpl } = builder;
   let sec = null; let secEl = null; let item = null; let itemEl = null; let ul = null;
   units.forEach((part, i) => {
     const u = part.unit;
@@ -416,10 +428,15 @@ function group(builder, units, into, atPageTop) {
       if (sec) {
         secEl = builder.block(`s.${sec.id}`, h('section', 'sec'));
         give(secEl);
+        if (tpl.rules === 'above') secEl.append(deco('rule'));
         into.append(secEl);
       }
     }
     let parent = secEl || into;
+    if (secEl && tpl.heading === 'beside' && u.kind !== 'h2') {
+      parent = secEl.querySelector('.sec-body') || h('div', 'sec-body');
+      secEl.append(parent);
+    }
     if (u.item) {
       if (u.item !== item) {
         item = u.item; ul = null;
@@ -448,6 +465,13 @@ function group(builder, units, into, atPageTop) {
   });
 }
 
+// Decoration: no text, no clicks, and an Artifact in the PDF.
+function deco(cls) {
+  const el = h('i', `deco ${cls}`);
+  el.setAttribute('aria-hidden', 'true');
+  return el;
+}
+
 const userBefore = (state, u) => {
   if (!u.sec) return 0;
   return (u.lead ? blockStyle(state, `s.${u.sec.id}`).before || 0 : 0) + (u.start && u.item ? blockStyle(state, `i.${u.item.id}`).before || 0 : 0);
@@ -465,6 +489,39 @@ function breakCost(units, j) {
 }
 
 /*
+ * Height of a column while units are added to it. A section can have padding or a border (u.top,
+ * u.bottom), and pays for both on every page it appears on. A heading beside the text takes no
+ * room of its own, but the section is at least as tall as the heading.
+ */
+class Column {
+  constructor() {
+    this.y = 0; // where the next unit goes
+    this.end = 0; // height if nothing more is added, with the open section closed
+    this.sec = null;
+    this.floor = 0;
+  }
+
+  // where a unit would start with this gap above it
+  start(u, gap) {
+    return u.sec === this.sec && u.sec ? this.y + gap : this.end + gap + (u.top || 0);
+  }
+
+  add(u, gap, height) {
+    const start = this.start(u, gap);
+    if (u.sec !== this.sec) this.floor = 0;
+    this.sec = u.sec;
+    if (u.beside) this.floor = start + height;
+    this.y = u.beside ? start : start + height;
+    this.end = Math.max(this.y, this.floor) + (u.bottom || 0);
+    return this;
+  }
+
+  copy() {
+    return Object.assign(new Column(), this);
+  }
+}
+
+/*
  * Fill pages one by one. On each page every allowed break is scored by the space it would leave
  * empty plus the cost above, and the best one wins; so an entry moves to the next page whole
  * unless that would leave a large gap, and a heading always stays with what follows it.
@@ -475,12 +532,12 @@ function paginate(units, capacity) {
   let done = 0; // lines of units[i] already placed
   while (i < units.length) {
     const cap = capacity(pages.length);
-    let y = 0;
+    const col = new Column();
     let best = null;
     let over = false;
-    const offer = (cost, unit, line) => {
-      if (cost === null || y > cap + 0.5) return;
-      const score = (cap - y) / cap + cost;
+    const offer = (cost, unit, line, end = col.end) => {
+      if (cost === null || end > cap + 0.5) return;
+      const score = (cap - end) / cap + cost;
       if (!best || score <= best.score) best = { score, unit, line };
     };
     let j = i;
@@ -489,25 +546,22 @@ function paginate(units, capacity) {
       const gap = j === i ? (pages.length ? 0 : u.before * MM) : u.gap * MM;
       const height = u.h - (j === i ? done * u.lineH : 0);
       if (j > i) offer(breakCost(units, j), j, 0);
-      if (y + gap + height > cap + 0.5) {
+      if (col.copy().add(u, gap, height).end > cap + 0.5) {
         over = true;
         const left = Math.round(height / u.lineH);
-        const room = Math.min(Math.floor((cap - y - gap + 0.5) / u.lineH), left - 2);
+        const room = Math.min(Math.floor((cap - col.start(u, gap) - (u.bottom || 0) + 0.5) / u.lineH), left - 2);
         if (u.splits && left >= 5 && room >= 2) {
-          const keep = y;
-          y += gap + room * u.lineH;
-          offer(0.16, j, (j === i ? done : 0) + room);
-          y = keep;
+          offer(0.16, j, (j === i ? done : 0) + room, col.copy().add(u, gap, room * u.lineH).end);
         }
         break;
       }
-      y += gap + height;
+      col.add(u, gap, height);
     }
     if (!over) best = { unit: units.length, line: 0 };
     if (!best) {
       // one piece taller than the page: cut it between lines, or as a last resort leave it whole
       if (j === i) {
-        const room = Math.max(1, Math.floor(cap / units[i].lineH));
+        const room = Math.max(1, Math.floor((cap - (units[i].top || 0) - (units[i].bottom || 0)) / units[i].lineH));
         const total = Math.round(units[i].h / units[i].lineH);
         best = units[i].splits && done + room < total ? { unit: i, line: done + room } : { unit: i + 1, line: 0 };
       } else {
@@ -546,7 +600,7 @@ function cvRoot(state) {
   const tpl = tplOf(state);
   const { design } = state;
   // the traits are classes too, so templates can share their CSS
-  const el = h('div', `cv tpl-${tpl.id} cols-${tpl.cols} side-${sideOf(state)} head-${tpl.head} entry-${tpl.entry} dates-${tpl.dates}`);
+  const el = h('div', `cv tpl-${tpl.id} cols-${tpl.cols} side-${sideOf(state)} head-${tpl.head} entry-${tpl.entry} dates-${tpl.dates} heading-${tpl.heading} gdpr-${tpl.gdpr} rules-${tpl.rules || 'none'}${tpl.over ? ' over' : ''}`);
   const { body, head } = fontsOf(state);
   const css = {
     '--f': fontStack(body),
@@ -556,12 +610,14 @@ function cvRoot(state) {
     '--my': `${layoutValue(state, 'my')}mm`,
     '--size': `${layoutValue(state, 'size')}pt`,
     '--lead': layoutValue(state, 'lead'),
-    '--accent': design.accent || '#000',
+    '--gap': `${layoutValue(state, 'gap')}mm`,
   };
+  Object.entries(palette(accentOf(state))).forEach(([k, v]) => { css[`--${k}`] = v; });
   if (tpl.cols === 2) css['--side'] = `${layoutValue(state, 'sideW')}mm`;
   if (tpl.dateCol) css['--dates'] = `calc(${tpl.dateCol} * var(--size))`;
   Object.entries(css).forEach(([k, v]) => el.style.setProperty(k, v));
-  Object.entries(design.text).forEach(([key, o]) => {
+  TEXT_STYLES.forEach(([key]) => {
+    const o = { ...tpl.styles[key], ...design.text[key] };
     if (typeof o.b === 'boolean') el.classList.add(`${key}-${o.b ? 'b' : 'nb'}`);
     if (typeof o.i === 'boolean') el.classList.add(`${key}-${o.i ? 'i' : 'ni'}`);
     if (o.u) el.classList.add(`${key}-u`);
@@ -570,28 +626,32 @@ function cvRoot(state) {
   return el;
 }
 
-function sheet(tpl) {
+function sheet(tpl, top = null) {
+  const { fill } = tpl;
   const main = h('div', 'col main');
-  const side = tpl.cols === 2 ? h('div', 'col side') : null;
-  const body = h('div', 'body', main, side);
-  return { el: h('div', 'sheet', body), body, main, side };
+  const side = tpl.cols === 2 ? h('div', `col side${fill.side ? ` on-${fill.side}` : ''}`) : null;
+  const body = h('div', `body${fill.page ? ` on-${fill.page}` : ''}`, top && h('div', 'top', top), main, side);
+  // coloured areas go under the text, on every page
+  const under = [fill.page && deco(`bg-page fill-${fill.page}`), fill.side && deco(`bg-side fill-${fill.side}`)];
+  return { el: h('div', 'sheet', under.filter(Boolean), body), body, main, side };
 }
 
 /** Lay the CV out. `host` is an off-screen element used for measuring. */
 export function layoutCv(state, host, options) {
   const b = new Builder(state, options);
-  const { main, side } = b.flows();
+  const { top, main, side } = b.flows();
   const gdpr = b.gdpr();
 
   // 1. measure everything on one endless page
   const probe = cvRoot(state);
-  const long = sheet(b.tpl);
+  const long = sheet(b.tpl, top);
   long.el.classList.add('endless');
   probe.append(long.el);
   const whole = (u) => ({ unit: u, from: 0, to: 0 });
   group(b, main.map(whole), long.main, false);
   if (long.side) group(b, side.map(whole), long.side, false);
-  if (gdpr) long.body.append(gdpr);
+  const gdprIn = (s) => (b.tpl.gdpr === 'main' ? s.main : s.body);
+  if (gdpr) gdprIn(long).append(gdpr);
   host.replaceChildren(probe);
   // all dates share one column, as wide as the widest of them
   const dates = Math.max(0, ...[...probe.querySelectorAll('.main .when')].map((x) => x.getBoundingClientRect().width));
@@ -601,23 +661,30 @@ export function layoutCv(state, host, options) {
     u.h = u.el.getBoundingClientRect().height;
     u.lineH = parseFloat(getComputedStyle(u.el).lineHeight) || u.h;
     u.splits = (u.kind === 'para' || u.kind === 'desc') && u.h > u.lineH * 4.5;
+    if (u.splits) u.lineH = u.h / Math.round(u.h / u.lineH); // browsers round it, which adds up in long texts
     u.before = Math.max(0, userBefore(state, u));
+    if (!u.sec) return;
+    const box = getComputedStyle(u.el.closest('.sec'));
+    u.top = parseFloat(box.paddingTop) + parseFloat(box.borderTopWidth);
+    u.bottom = parseFloat(box.paddingBottom) + parseFloat(box.borderBottomWidth);
   });
+  // a header above both columns takes its height from both, on the first page only
+  const headH = top ? long.main.getBoundingClientRect().top - long.body.getBoundingClientRect().top : 0;
 
   // 2. break into pages, keeping room for the RODO clause at the bottom of the last one
   const full = (PAGE_H - 2 * layoutValue(state, 'my')) * MM;
   const reserve = gdpr ? gdpr.getBoundingClientRect().height + 5 * MM : 0;
-  const used = (page) => (page || []).reduce((y, part, i) => {
+  const used = (flow, p) => (flow[p] || []).reduce((col, part, i) => {
     const u = part.unit;
-    const gap = i ? u.gap * MM : 0;
-    return y + gap + (part.from || part.to ? ((part.to || Math.round(u.h / u.lineH)) - part.from) * u.lineH : u.h);
-  }, 0);
-  const split = (cap) => [paginate(main, cap), paginate(side, cap)];
-  let flows = split(() => full);
+    return col.add(u, (i ? u.gap : p ? 0 : u.before) * MM, part.from || part.to ? ((part.to || Math.round(u.h / u.lineH)) - part.from) * u.lineH : u.h);
+  }, new Column()).end;
+  const room = (p) => full - (p ? 0 : headH);
+  const reserves = [reserve, b.tpl.gdpr === 'main' ? 0 : reserve]; // main and side column
+  let flows = [main, side].map((units) => paginate(units, room));
   let count = Math.max(1, ...flows.map((f) => f.length));
-  if (reserve && flows.some((f) => used(f[count - 1]) + reserve > full + 0.5)) {
+  if (flows.some((f, i) => reserves[i] && used(f, count - 1) + reserves[i] > room(count - 1) + 0.5)) {
     const last = count - 1;
-    flows = split((p) => (p >= last ? full - reserve : full));
+    flows = [main, side].map((units, i) => paginate(units, (p) => room(p) - (p >= last ? reserves[i] : 0)));
     count = Math.max(1, ...flows.map((f) => f.length));
   }
 
@@ -626,18 +693,18 @@ export function layoutCv(state, host, options) {
   for (let p = 0; p < count; p += 1) {
     const root = cvRoot(state);
     setDates(root);
-    const s = sheet(b.tpl);
+    const s = sheet(b.tpl, p ? null : top);
     s.el.dataset.page = p;
     [[flows[0], s.main], [flows[1], s.side]].forEach(([flow, col]) => {
       const parts = (flow[p] || []).map((part) => ({ ...part, el: cutLines(part), first: p === 0 }));
       if (col) group(b, parts, col, true);
     });
-    if (gdpr && p === count - 1) s.body.append(gdpr);
+    if (gdpr && p === count - 1) gdprIn(s).append(gdpr);
     root.append(s.el);
     sheets.push(root);
   }
   host.replaceChildren();
   const describe = (f) => f.map((page) => page.map((x) => `${x.unit.key}/${x.from}-${x.to}`).join(' ')).join(' | ');
-  const lastFill = Math.max(...flows.map((f) => used(f[count - 1]))) / full;
+  const lastFill = (Math.max(...flows.map((f) => used(f, count - 1))) + full - room(count - 1)) / full;
   return { sheets, count, lastFill, hasGhosts: b.hasGhosts, signature: `${describe(flows[0])} || ${describe(flows[1])}` };
 }

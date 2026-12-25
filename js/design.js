@@ -80,18 +80,22 @@ function fontSelect(label, key, emptyLabel) {
       h('optgroup', { label: 'Bezszeryfowe' }, FONTS.filter((f) => !f.serif).map(option))));
 }
 
-function accents() {
+const colorLabel = (tpl) => (tpl.group === 'graphic' ? 'Kolor szablonu' : 'Kolor nagłówków');
+function accents(tpl) {
   const now = store.get().design.accent;
-  return h('div', { className: 'accents', role: 'group', 'aria-label': 'Kolor nagłówków' },
-    [['', 'czarny'], ...ACCENTS].map(([c, name]) => h('button', {
+  const own = now && !ACCENTS.some(([c]) => c === now);
+  const pick = h('input', { type: 'color', value: now || tpl.color || '#000000', 'aria-label': 'Własny kolor' });
+  pick.addEventListener('input', () => store.change((s) => { s.design.accent = pick.value; }, { key: 'accent', source: 'slider' }));
+  pick.addEventListener('change', render); // the buttons follow once the colour window is closed
+  return h('div', { className: 'accents', role: 'group', 'aria-label': colorLabel(tpl) },
+    [['', tpl.color ? 'domyślny' : 'czarny'], ...ACCENTS].map(([c, name]) => h('button', {
       type: 'button', className: 'accent', 'aria-pressed': String(c === now), onclick: () => store.change((s) => { s.design.accent = c; }),
-    }, h('i', { style: `background:${c || '#000'}` }), name)));
+    }, h('i', { style: `background:${c || tpl.color || '#000'}` }), name)),
+    h('label', { className: `button accent own${own ? ' on' : ''}` }, pick, 'własny'));
 }
 
 // What the template does by itself, so the buttons show the real state.
-const DEFAULT_STYLE = (tpl, key) => ({
-  b: key !== 'org', i: key === 'org' && tpl.orgItalic, u: false,
-});
+const DEFAULT_STYLE = (tpl, key) => ({ b: key !== 'org', i: false, u: false, ...tpl.styles[key] });
 function textStyles() {
   const st = store.get();
   return h('div', { className: 'text-styles' }, TEXT_STYLES.map(([key, label]) => {
@@ -124,7 +128,7 @@ export function render() {
       fontSelect('Tekst', 'font', `Domyślny (${fontById(tpl.font).name})`),
       fontSelect('Nazwisko i nagłówki', 'headFont', 'Taki sam jak tekst'),
       textStyles()),
-    group('Kolor nagłówków', accents()),
+    group(colorLabel(tpl), accents(tpl)),
     group('Odstępy',
       ['size', 'lead', 'gap', 'mx', 'my'].map(slider),
       h('button', { type: 'button', id: 'fit-design' }, 'Zmieść na mniejszej liczbie stron')),

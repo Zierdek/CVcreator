@@ -545,7 +545,7 @@ function showSelection() {
   indentH.hidden = true;
   if (movable && !small()) {
     const r = inCanvas(blockAt(id).getBoundingClientRect());
-    const indent = (blockStyle(st, id).indent || 0) * MM * scale;
+    const indent = parseFloat(getComputedStyle(blockAt(id)).paddingLeft) * scale;
     place(spaceH, r.left + r.width / 2 - 18, r.top - 7);
     place(indentH, r.left + indent - 9, r.top + Math.min(r.height, 60) / 2 - 12);
   }
