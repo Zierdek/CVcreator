@@ -129,7 +129,7 @@ function reveal(el) {
 function settle() {
   clearTimeout(settleTimer);
   settleTimer = setTimeout(() => {
-    if (pointerDown) { settle(); return; }
+    if (pointerDown || ui.composing) { settle(); return; }
     const el = document.activeElement;
     if (bar.contains(el) || overlay.contains(el)) return;
     const inPages = el && pages.contains(el);
@@ -150,7 +150,7 @@ function settle() {
     if (left && left !== ui.focusPath && small() && !ui.focusPath) ui.zoom = 0;
     if (before !== JSON.stringify([ui.focusPath, ui.item, ui.fill]) || left) render();
     else showSelection();
-  }, 0);
+  }, pointerDown || ui.composing ? 50 : 0);
 }
 const small = () => stage.clientWidth < 700;
 
@@ -847,6 +847,7 @@ export function initCanvas({ toast }) {
   [...overlay.children].forEach((x) => { x.hidden = true; });
 
   pages.addEventListener('input', onInput);
+  pages.addEventListener('compositionstart', () => { ui.composing = true; });
   pages.addEventListener('compositionend', (e) => {
     ui.composing = false;
     onInput({ target: e.target, isComposing: false });

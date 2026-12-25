@@ -322,6 +322,12 @@
   margin-top: var(--role-gap);
 }
 
+/* too narrow for a title and a date side by side */
+.tpl-twocol .side .head > .what,
+.tpl-twocol .side .when {
+  display: block;
+}
+
 .tpl-twocol .photo-box {
   --photo-w: 32mm;
   --photo-h: 41mm;

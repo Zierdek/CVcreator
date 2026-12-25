@@ -608,7 +608,7 @@ export function layoutCv(state, host, options) {
   if (gdpr) long.body.append(gdpr);
   host.replaceChildren(probe);
   // all dates share one column, as wide as the widest of them
-  const dates = Math.max(0, ...[...probe.querySelectorAll('.when')].map((x) => x.getBoundingClientRect().width));
+  const dates = Math.max(0, ...[...probe.querySelectorAll('.main .when')].map((x) => x.getBoundingClientRect().width));
   const setDates = (root) => root.style.setProperty('--when', `${Math.ceil(dates * 10) / 10}px`);
   setDates(probe);
   [...main, ...side].forEach((u) => {

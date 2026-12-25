@@ -1,52 +1,55 @@
 # Kreator CV
 
-Prosty kreator CV działający w całości w przeglądarce: bez kont, bez serwera, bez wysyłania danych.
+Kreator CV działający w przeglądarce: formularz, podgląd stron A4 i zapis do PDF.
+Strona: https://zierdek.github.io/CVcreator/
 
-## Funkcje
+Dane zostają w przeglądarce (localStorage). Aplikacja nie łączy się z żadnym innym serwerem.
 
-- Formularz z podglądem na żywo (strona A4, z zaznaczonym podziałem stron i licznikiem stron)
-- 12 szablonów do wyboru w galerii z podglądem Twoich danych, każdy z własną typografią i kolorem:
-  Klasyczny, Nowoczesny, Minimalistyczny, Profesjonalny, Biznesowy, Kreatywny, Elegancki,
-  Redakcyjny, Oś czasu, Kompaktowy, Geometryczny i Prosty (ATS, bez zdjęcia i grafik)
-- Zakładka „Wygląd”: każdy szablon można dopasować do siebie
-  - kolor: 8 gotowych lub własny
-  - czcionki nagłówków i tekstu, osobno (18 krojów Google Fonts, bezszeryfowe i szeryfowe)
-  - grubość (lekka / normalna / gruba), kursywa i wielkie litery dla imienia i nazwiska,
-    tytułu zawodowego, nagłówków sekcji oraz stanowisk
-  - układ: kolumna boczna po lewej lub prawej, nagłówek do lewej lub wyśrodkowany,
-    zdjęcie po lewej lub prawej, kształt zdjęcia (koło, zaokrąglone, kwadrat)
-  - kolejność sekcji i przenoszenie ich między kolumnami
-  - jeden przycisk przywraca ustawienia szablonu
-- Zdjęcie: automatycznie przycinane do kwadratu i zmniejszane
-- Sekcje: dane osobowe, podsumowanie, doświadczenie, wykształcenie, umiejętności (z oceną 1–5),
-  języki (A1–C2 lub opisowo), cechy charakteru, kursy i certyfikaty, zainteresowania, klauzula RODO
-- Dodawanie, usuwanie i zmiana kolejności wpisów
-- Automatyczny zapis w przeglądarce (localStorage)
-- Eksport do PDF przez okno drukowania („Zapisz jako PDF”): tekst w PDF jest zaznaczalny i czytelny dla systemów ATS
+## Co potrafi
+
+- **Cztery szablony**: Klasyczny, Nowoczesny, Dwie kolumny i Zwarty. Różnią się układem, nie kolorem.
+- **Edycja w podglądzie**: kliknij tekst i pisz. Formularz obok pokazuje to samo.
+- **Przestawianie**: sekcje i wpisy przeciąga się za uchwyt na marginesie. W szablonie Dwie kolumny
+  także między kolumnami, a szerokość kolumn zmienia linia między nimi.
+- **Układ**: marginesy, wielkość tekstu, odstępy, krój pisma, jeden stonowany kolor nagłówków (domyślnie wyłączony).
+- **PDF**: prawdziwy tekst z osadzonymi krojami, te same podziały stron co w podglądzie.
+- **Przykłady**: puste miejsca pokazują szary tekst przykładowy. Nigdy nie trafia on do PDF.
+
+## Klawiatura
+
+| Klawisze | Działanie |
+| --- | --- |
+| Tab, Enter | przejście między elementami podglądu, edycja tekstu |
+| Esc | wyjście z edycji do zaznaczonego elementu, potem do całej sekcji |
+| Strzałki | odstęp powyżej i wcięcie, co 1 mm (z Shift co 5 mm) |
+| Alt + ↑ ↓ | zmiana kolejności |
+| Alt + ← → | przeniesienie do drugiej kolumny |
+| Ctrl + Z, Ctrl + Shift + Z | cofnij, ponów |
 
 ## Uruchomienie
 
-To zwykła strona statyczna (HTML, CSS i JavaScript, bez kroku budowania).
-
-Lokalnie:
+Zwykła strona statyczna, bez budowania i bez zależności. Moduły JavaScript wymagają serwera:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Następnie otwórz http://localhost:8000.
+## Pliki
 
-### GitHub Pages
+| Plik | Zawartość |
+| --- | --- |
+| `js/model.js` | szablony, sekcje, wartości domyślne, przenoszenie starszych zapisów |
+| `js/render.js` | układ stron i podział na strony |
+| `js/typo.js` | polska typografia: cudzysłowy, półpauzy, spójniki na końcu wiersza |
+| `js/pdf.js`, `js/ttf.js` | zapis PDF i odczyt krojów pisma |
+| `js/canvas.js` | edycja, zaznaczanie i przeciąganie w podglądzie |
+| `js/form.js`, `js/design.js` | zakładki Treść i Układ |
+| `js/store.js` | zapis w przeglądarce, cofanie zmian |
+| `js/sample.js` | tekst przykładowy |
+| `css/cv.css` | wygląd CV |
+| `tools/build-fonts.py` | przygotowanie plików w `fonts/` (potrzebne tylko przy zmianie krojów) |
 
-W ustawieniach repozytorium: **Settings → Pages → Build and deployment → Deploy from a branch**,
-wybierz gałąź `main` i folder `/ (root)`. Strona będzie dostępna pod adresem
-`https://<użytkownik>.github.io/<repozytorium>/`.
+Zapisy ze starszych wersji są przenoszone automatycznie, a ich kopia zostaje w localStorage
+pod kluczem `kreator-cv:przed-zmiana-v…`.
 
-## Struktura
-
-```
-index.html    – układ strony
-css/app.css   – wygląd edytora
-css/cv.css    – szablony CV i ustawienia wydruku
-js/app.js     – formularz, ustawienia wyglądu, podgląd, zapis, eksport
-```
+Kroje pisma są na licencji SIL Open Font License, teksty licencji leżą w `fonts/OFL-*.txt`.
