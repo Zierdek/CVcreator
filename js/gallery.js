@@ -13,7 +13,7 @@ const FILTERS = [
   ['Dwie kolumny', (t) => t.cols === 2],
 ];
 // a few colours to try, from the full list in the layout panel
-const DOTS = ['#23395b', '#1d6b6b', '#b0492b', '#6a4c82', '#3a3f45', '#2b4a3e'];
+const DOTS = ['#23395b', '#1d6b6b', '#b0492b', '#6a4c82', '#3a3f45', '#2b4a3e', '#6b2737', '#2f5f9e'];
 
 let dialog; let grid; let count; let host; let toast;
 let filter = 0;
