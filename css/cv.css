@@ -68,6 +68,12 @@
   overflow-wrap: break-word;
 }
 
+/* Browsers give editable text their own rules for breaking lines; the preview has to break like the PDF. */
+.cv [data-path] {
+  overflow-wrap: inherit;
+  line-break: inherit;
+}
+
 .cv .nb {
   white-space: nowrap;
 }
