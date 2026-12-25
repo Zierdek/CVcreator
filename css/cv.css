@@ -1,6 +1,15 @@
 /*
- * The CV on paper. Hierarchy comes from size, weight and white space only.
- * Lengths are print units; --size, --lead, --mx, --my, --side come from js/render.js.
+ * The CV on paper: first what all templates share, then a block for each template (.tpl-<id>).
+ * The simple templates use text and thin lines only. The graphic ones add colour, backgrounds and icons.
+ *
+ * What a template consists of is in TEMPLATES (js/model.js); its traits arrive here as classes on .cv.
+ * Lengths are print units; --size, --lead, --mx, --my, --side come from js/render.js, and the colours
+ * (--accent, --ink, --on, --tint, --wash and so on) from js/color.js.
+ *
+ * js/pdf.js copies backgrounds, borders, rounded corners and svg icons into the file. It does not know
+ * gradients, shadows, transparency, transforms, ::before and ::after.
+ * Vertical space may come from the gaps in js/model.js, or from padding and borders of .sec and of the
+ * texts themselves: the pagination does not see margins.
  */
 
 .cv {
@@ -312,6 +321,45 @@
   min-height: var(--photo-h);
 }
 
+/*
+ * The usual header: name, title and contact details under each other, the photo next to them. It is
+ * weaker than any .tpl-<id> rule, so a template writes down only what it wants to be different.
+ */
+:where(.head-stack) .role {
+  --role-gap: 1.2mm;
+  margin-top: var(--role-gap);
+}
+
+:where(.head-stack .cv-head) .contact {
+  --contact-gap: 3mm;
+  margin-top: var(--contact-gap);
+}
+
+:where(.head-stack .contact) .ci {
+  margin-right: 1.8em;
+}
+
+:where(.head-stack :is(.photo-left, .photo-right)) .photo-box {
+  position: absolute;
+  top: 0;
+}
+
+:where(.head-stack .photo-right) .photo-box {
+  right: 0;
+}
+
+:where(.head-stack .photo-left) .photo-box {
+  left: 0;
+}
+
+:where(.head-stack .photo-right) .who {
+  padding-right: calc(var(--photo-w) + 6mm);
+}
+
+:where(.head-stack .photo-left) .who {
+  padding-left: calc(var(--photo-w) + 6mm);
+}
+
 /* ---------- colour ---------- */
 
 /*
@@ -500,12 +548,8 @@
   left: calc(-1 * var(--dates));
 }
 
-.tpl-modern .photo-right .photo-box {
-  right: 0;
-}
-
-.tpl-modern .photo-right .who {
-  padding-right: calc(var(--photo-w) + 6mm);
+.tpl-modern .photo-left .who {
+  padding-left: 0; /* the photo stands in the column of the dates */
 }
 
 /* ---------- Dwie kolumny: narrow side column, no background ---------- */
@@ -590,27 +634,6 @@
   text-wrap: wrap;
 }
 
-.tpl-rubrics .contact .ci {
-  margin-right: 1.8em;
-}
-
-.tpl-rubrics .photo-box {
-  position: absolute;
-  top: 0;
-}
-
-.tpl-rubrics .photo-right .photo-box {
-  right: 0;
-}
-
-.tpl-rubrics .photo-left .photo-box {
-  left: 0;
-}
-
-.tpl-rubrics .photo-right .who {
-  padding-right: calc(var(--photo-w) + 6mm);
-}
-
 .tpl-rubrics .photo-left .who {
   padding-left: var(--label);
 }
@@ -637,6 +660,7 @@
 }
 
 .tpl-academic .role {
+  --role-gap: 0mm;
   font-size: 1.25em;
   font-style: italic;
 }
@@ -649,10 +673,6 @@
   border-top: 0.6mm solid var(--ink);
 }
 
-.tpl-academic .contact .ci {
-  margin-right: 1.8em;
-}
-
 .tpl-academic h2 {
   font-size: 1.05em;
 }
@@ -663,27 +683,6 @@
 
 .tpl-academic.rules-under .h2 {
   padding-bottom: 0.7mm;
-}
-
-.tpl-academic .photo-box {
-  position: absolute;
-  top: 0;
-}
-
-.tpl-academic .photo-right .photo-box {
-  right: 0;
-}
-
-.tpl-academic .photo-left .photo-box {
-  left: 0;
-}
-
-.tpl-academic .photo-right .who {
-  padding-right: calc(var(--photo-w) + 6mm);
-}
-
-.tpl-academic .photo-left .who {
-  padding-left: calc(var(--photo-w) + 6mm);
 }
 
 /* ---------- Symetryczny: everything on one axis, two equal columns with a line between them ---------- */
@@ -903,6 +902,11 @@
 .tpl-cards .who {
   flex: 1;
   min-width: 0;
+  padding: 0;
+}
+
+.tpl-cards .photo-box {
+  position: static;
 }
 
 .tpl-cards .photo-right .photo-box {
@@ -1156,27 +1160,6 @@
 
 .tpl-icons .photo {
   border-radius: 2mm;
-}
-
-.tpl-icons .photo-box {
-  position: absolute;
-  top: 0;
-}
-
-.tpl-icons .photo-right .photo-box {
-  right: 0;
-}
-
-.tpl-icons .photo-left .photo-box {
-  left: 0;
-}
-
-.tpl-icons .photo-right .who {
-  padding-right: calc(var(--photo-w) + 6mm);
-}
-
-.tpl-icons .photo-left .who {
-  padding-left: calc(var(--photo-w) + 6mm);
 }
 
 /* ---------- Pastelowy: a light side column, a round photo, headings in coloured boxes ---------- */
